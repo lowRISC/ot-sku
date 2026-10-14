@@ -32,6 +32,17 @@ Once the script completes, you can examine the files left in each of the `root`,
   public keys (respectively).
 - There will be a pair of TAR archives with the private and public key material.
 
+See [`doc/key_management.md`](../../../doc/key_management.md) for more information about how you then propagate the key changes into the SKU.
+
+### Rotating & re-generating keys
+
+Since the default key generation templates define `CKA_DESTROYABLE: false`, you cannot simply destroy a key and re-use its label.
+To rotate testing keys in SoftHSM2, it is recommended to:
+
+1. Remove the old token: `rm -rf skus/open/fake_keygen/data/*`.
+2. Initialize a fresh token, as above: `./init_softhsm.sh`.
+3. Generate and export everything, as above: `./keygen_and_export.sh`
+
 ## TODOs
 
 1. Learn how to execute the templates on a real HSM rather than SoftHSM (for

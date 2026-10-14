@@ -6,22 +6,9 @@
 
 # DICE CA key and certificate
 
-This subdirectory contains the ECDSA public CA key and a self signed
-certificate.  The private key is located in the `fake_keygen` SoftHSM2 instance
-in this repository.
+This subdirectory contains the ECDSA public CA key and a self signed certificate.
+It currently uses the private key stored in the [SoftHSM2 testing instance](../../fake_keygen/README.md) in this repository.
 
-The certificate was created and self-signed by using the `openssl` tool:
-
-```sh
-# You may need to adjust the module path.
-export PKCS11_MODULE_PATH=/usr/lib/x86_64-linux-gnu/softhsm/libsofthsm2.so
-
-openssl req -new -x509 \
-    -config skus/open/keys/ca/dice_ca.conf \
-    -engine pkcs11 \
-    -keyform engine \
-    -key "pkcs11:object=nuvoton-ot00-ca-ecdsa-0" \
-    -sha256 \
-    -days 99999 \
-    -out skus/open/keys/ca/dice_ca.pem
-```
+<!-- TODO: need to add the ML-DSA DICE CA support here also. -->
+It also defines a self-signed certificate, which can be created using a local installation of OpenSSL 3.x or later.
+See the [Key Management documentation](../../../../doc/key_management.md#3-regenerate-the-x509-dice-ca-self-certificates-ecdsa-p256--ml-dsa-87) for more information on how to re-generate this certificate when changing the keys, and to propagate the changes to the SKU's orchestrator configuration.
