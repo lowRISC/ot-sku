@@ -122,7 +122,9 @@ def modify_extension_bzl(pargs, extension_bzl, archives):
 
     # Parse existing entries and then just overwrite the ones of interest.
     curr_archives, archives_assign = read_extension_bzl(pargs, extension_bzl)
-    archives = curr_archives | archives
+    archives = curr_archives | {
+        pargs.sku: archives
+    }
 
     # Use the AST info to remove the old assignment and create a new one.
     extension_bzl = extension_bzl.splitlines(True)
@@ -359,22 +361,22 @@ ARCHIVES_EXTENSIONS = [
 
 ARTIFACTS = {
     "perso": {
-        "presign_label": "@provisioning_exts//open/perso:presign_perso",
+        "presign_label": "@provisioning_exts//open/perso:presign_perso_{sku}",
         "presign_name": ("presign_perso", ARCHIVES_EXTENSIONS),
-        "presign_ext_repo": "presign_perso",
-        "sig_test_label": "@provisioning_exts//open/perso:signature_test",
-        "release_label": "@provisioning_exts//open/perso:perso_release",
+        "presign_ext_repo": "presign_perso_{sku}",
+        "sig_test_label": "@provisioning_exts//open/perso:signature_test_{sku}",
+        "release_label": "@provisioning_exts//open/perso:perso_release_{sku}",
         "release_name": ("perso_release", ARCHIVES_EXTENSIONS),
-        "release_ext_repo": "perso_release",
+        "release_ext_repo": "perso_release_{sku}",
     },
     "rom_ext": {
-        "presign_label": "@provisioning_exts//open/rom_ext:presign_rom_ext",
+        "presign_label": "@provisioning_exts//open/rom_ext:presign_rom_ext_{sku}",
         "presign_name": ("presign_rom_ext", ARCHIVES_EXTENSIONS),
-        "presign_ext_repo": "presign_rom_ext",
-        "sig_test_label": "@provisioning_exts//open/rom_ext:signature_test",
-        "release_label": "@provisioning_exts//open/rom_ext:rom_ext_release",
+        "presign_ext_repo": "presign_rom_ext_{sku}",
+        "sig_test_label": "@provisioning_exts//open/rom_ext:signature_test_{sku}",
+        "release_label": "@provisioning_exts//open/rom_ext:rom_ext_release_{sku}",
         "release_name": ("rom_ext_release", ARCHIVES_EXTENSIONS),
-        "release_ext_repo": "rom_ext_release",
+        "release_ext_repo": "rom_ext_release_{sku}",
     },
 }
 
@@ -436,7 +438,7 @@ def verify_archives_in_artefacts(pargs, release_info_json_dict, presign_release_
     # We also check here for exceptions which could occur on mismatch in keys or lack of assets
     # (if other flows went wrong).
     try:
-        if all(check_assets_match(archive_dict=curr_archives[k], asset_info_dict=v)
+        if all(check_assets_match(archive_dict=curr_archives[pargs.sku][k], asset_info_dict=v)
                for k, v in needed_asset_info.items()
                ):
             return
@@ -455,7 +457,7 @@ def verify_archives_in_artefacts(pargs, release_info_json_dict, presign_release_
 
 def create_presign_release(pargs):
     artifact_labels = [
-        ARTIFACTS[art]["presign_label"]
+        ARTIFACTS[art]["presign_label"].format(sku=pargs.sku)
         for art in pargs.release_artifacts
     ]
 
@@ -478,6 +480,7 @@ def create_presign_release(pargs):
         'ot_head': ot_head,
         'presign_ot_sku_head': ot_sku_head,
         'release_artifacts': pargs.release_artifacts,
+        'sku': pargs.sku,
     }
     release_info_json_path = Path("release_info.json")
     release_info_json_path.write_text(json.dumps(release_info, indent="    "))
@@ -519,7 +522,8 @@ def create_presign_branch(pargs):
     # Get asset information.
     artifact_info = get_release_asset_info(
         pargs, release_info, {
-            ARTIFACTS[art]["presign_ext_repo"]: ARTIFACTS[art]["presign_name"]
+            ARTIFACTS[art]["presign_ext_repo"].format(sku=pargs.sku):
+                ARTIFACTS[art]["presign_name"].format(sku=pargs.sku)
             for art in pargs.release_artifacts
         }
     )
@@ -593,12 +597,12 @@ def create_postsign_release(pargs):
     run_or_exit(pargs, "cannot verify the signatures", [
         pargs.bazelisk, "test"] + pargs.bazel_opts + [
         "--test_output=streamed"] + [
-            ARTIFACTS[art]["sig_test_label"] for art in release_artifacts],
+            ARTIFACTS[art]["sig_test_label"].format(sku=pargs.sku) for art in release_artifacts],
         cwd=pargs.ot_repo,
     )
 
     artifact_labels = [
-        ARTIFACTS[art]["release_label"]
+        ARTIFACTS[art]["release_label"].format(sku=pargs.sku)
         for art in release_artifacts
     ]
     # Build the artifacts.
@@ -768,6 +772,11 @@ def main(argv):
         default=[],
         action='append',
         help="Add key-value pair to the release_info.json file. The format is KEY=VALUE"
+    )
+    parser.add_argument(
+        '--sku',
+        required=True,
+        help="Which SKU to create a release for"
     )
     step_group = parser.add_mutually_exclusive_group(required=True)
     step_group.add_argument(

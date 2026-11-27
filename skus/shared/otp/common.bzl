@@ -21,15 +21,15 @@ _LC_MISSION_STATES = get_lc_items(
     CONST.LCV.PROD_END,
 )
 
-def otp_c_lib_and_personalized_images(image_seed, sw_overlays):
+def otp_c_lib_and_personalized_images(name, image_seed, sw_overlays):
     otp_image_consts(
-        name = "otp_consts_c_file",
+        name = "{}_otp_consts_c_file".format(name),
         src = image_seed,
         overlays = sw_overlays,
     )
     native.cc_library(
-        name = "otp_consts",
-        srcs = [":otp_consts_c_file"],
+        name = "{}_otp_consts".format(name),
+        srcs = [":{}_otp_consts_c_file".format(name)],
         deps = [
             "@lowrisc_opentitan//hw/ip/otp_ctrl/data:otp_ctrl_c_regs",
             "@lowrisc_opentitan//sw/device/silicon_creator/manuf/lib:otp_img_types",
@@ -41,7 +41,7 @@ def otp_c_lib_and_personalized_images(image_seed, sw_overlays):
     # See sw/device/tests/doc/sival/devguide.md for more details.
     [
         otp_image(
-            name = "otp_img_{}_manuf_personalized".format(lc_state),
+            name = "{}_otp_img_{}_manuf_personalized".format(name, lc_state),
             src = "@lowrisc_opentitan//hw/ip/otp_ctrl/data:otp_json_{}".format(lc_state),
             overlays = [
                 "@lowrisc_opentitan//hw/ip/otp_ctrl/data:otp_json_hw_cfg0",
