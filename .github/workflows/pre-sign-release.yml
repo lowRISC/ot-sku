@@ -11,8 +11,8 @@ on:
         required: true
         type: string
       create_branch:
-        description: Name of the branch to create (optional)
-        default: ''
+        description: Name of the branch to create
+        required: true
         type: string
       artifact_perso:
         description: Release the `perso` artifact?
