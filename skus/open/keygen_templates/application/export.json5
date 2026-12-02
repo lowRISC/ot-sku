@@ -28,23 +28,23 @@
         {
           "command": "slh-dsa-export",
           "label": "nuvoton-ot00-app-slhdsa-prod-0",
-          "filename": "nuvoton-ot00-app-slhdsa-prod-0.priv.pem",
+          "filename": "nuvoton-ot00-app-slhdsa-prod-0.priv.der",
           "private": true,
-          "format": "Pem",
+          "format": "Der",
         },
         {
           "command": "slh-dsa-export",
           "label": "nuvoton-ot00-app-slhdsa-prod-1",
-          "filename": "nuvoton-ot00-app-slhdsa-prod-1.priv.pem",
+          "filename": "nuvoton-ot00-app-slhdsa-prod-1.priv.der",
           "private": true,
-          "format": "Pem",
+          "format": "Der",
         },
         {
           "command": "slh-dsa-export",
           "label": "nuvoton-ot00-app-slhdsa-dev-0",
-          "filename": "nuvoton-ot00-app-slhdsa-dev-0.priv.pem",
+          "filename": "nuvoton-ot00-app-slhdsa-dev-0.priv.der",
           "private": true,
-          "format": "Pem",
+          "format": "Der",
         },
 
 ]

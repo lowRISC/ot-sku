@@ -36,30 +36,30 @@
         {
           "command": "slh-dsa-export",
           "label": "ot00-earlgrey-a2-root-slhdsa-prod-0",
-          "filename": "ot00-earlgrey-a2-root-slhdsa-prod-0.pub.pem",
+          "filename": "ot00-earlgrey-a2-root-slhdsa-prod-0.pub.der",
           "private": false,
-          "format": "Pem",
+          "format": "Der",
         },
         {
           "command": "slh-dsa-export",
           "label": "ot00-earlgrey-a2-root-slhdsa-prod-1",
-          "filename": "ot00-earlgrey-a2-root-slhdsa-prod-1.pub.pem",
+          "filename": "ot00-earlgrey-a2-root-slhdsa-prod-1.pub.der",
           "private": false,
-          "format": "Pem",
+          "format": "Der",
         },
         {
           "command": "slh-dsa-export",
           "label": "ot00-earlgrey-a2-root-slhdsa-prod-2",
-          "filename": "ot00-earlgrey-a2-root-slhdsa-prod-2.pub.pem",
+          "filename": "ot00-earlgrey-a2-root-slhdsa-prod-2.pub.der",
           "private": false,
-          "format": "Pem",
+          "format": "Der",
         },
         {
           "command": "slh-dsa-export",
           "label": "ot00-earlgrey-a2-root-slhdsa-dev-0",
-          "filename": "ot00-earlgrey-a2-root-slhdsa-dev-0.pub.pem",
+          "filename": "ot00-earlgrey-a2-root-slhdsa-dev-0.pub.der",
           "private": false,
-          "format": "Pem",
+          "format": "Der",
         },
 
 ]
