@@ -2,7 +2,7 @@
 # Licensed under the Apache License, Version 2.0, see LICENSE for details.
 # SPDX-License-Identifier: Apache-2.0
 
-# SKU: OE01 (`emulation_open` for `ot01`).
+# SKU: OE01 (emulation variant for `ot01`).
 # Version: 00.
 
 load(
