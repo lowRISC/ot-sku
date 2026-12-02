@@ -15,19 +15,19 @@
   "owner_key": {
     "Hybrid": {
       "ecdsa": "open/keys/owner/nuvoton-ot00-owner-ecdsa-0.pub.der",
-      "spx": "open/keys/owner/nuvoton-ot00-owner-slhdsa-0.pub.pem"
+      "spx": "open/keys/owner/nuvoton-ot00-owner-slhdsa-0.pub.der"
     }
   },
   "activate_key": {
     "Hybrid": {
       "ecdsa": "open/keys/owner/nuvoton-ot00-activate-ecdsa-0.pub.der",
-      "spx": "open/keys/owner/nuvoton-ot00-activate-slhdsa-0.pub.pem"
+      "spx": "open/keys/owner/nuvoton-ot00-activate-slhdsa-0.pub.der"
     }
   },
   "unlock_key": {
     "Hybrid": {
       "ecdsa": "open/keys/owner/nuvoton-ot00-unlock-ecdsa-0.pub.der",
-      "spx": "open/keys/owner/nuvoton-ot00-unlock-slhdsa-0.pub.pem"
+      "spx": "open/keys/owner/nuvoton-ot00-unlock-slhdsa-0.pub.der"
     }
   },
   "data": [
@@ -40,7 +40,7 @@
         "key": {
           "Hybrid": {
             "ecdsa": "open/keys/owner/nuvoton-ot00-app-ecdsa-prod-0.pub.der",
-            "spx": "open/keys/owner/nuvoton-ot00-app-slhdsa-prod-0.pub.pem"
+            "spx": "open/keys/owner/nuvoton-ot00-app-slhdsa-prod-0.pub.der"
           }
         }
       },
@@ -54,7 +54,7 @@
         "key": {
           "Hybrid": {
             "ecdsa": "open/keys/owner/nuvoton-ot00-app-ecdsa-prod-1.pub.der",
-            "spx": "open/keys/owner/nuvoton-ot00-app-slhdsa-prod-1.pub.pem"
+            "spx": "open/keys/owner/nuvoton-ot00-app-slhdsa-prod-1.pub.der"
           }
         }
       },

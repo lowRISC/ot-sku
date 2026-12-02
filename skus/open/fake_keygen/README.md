@@ -26,9 +26,9 @@ You can perform a practice run of keygen and export using SoftHSM2.
 5. Generate and export everything: `./keygen_and_export.sh`.
 
 Once the script completes, you can examine the files left in each of the `root`,
-`owner` and `application` subdirs.
+`owner`, `application` and `ca` subdirs.
 
-- There will be a collection of `.pem` and `.pub.pem` files holding private and
+- There will be a collection of `.priv.der` and `.pub.der` files holding private and
   public keys (respectively).
 - There will be a pair of TAR archives with the private and public key material.
 

@@ -33,10 +33,10 @@ keyset(
     name = "spxset",
     build_setting_default = "",
     keys = {
-        "ot00-earlgrey-a2-root-slhdsa-prod-0.pub.pem": "ot00-earlgrey-a2-root-slhdsa-prod-0:domain=PreHashedSha256",
-        "ot00-earlgrey-a2-root-slhdsa-prod-1.pub.pem": "ot00-earlgrey-a2-root-slhdsa-prod-1:domain=PreHashedSha256",
-        "ot00-earlgrey-a2-root-slhdsa-prod-2.pub.pem": "ot00-earlgrey-a2-root-slhdsa-prod-2:domain=PreHashedSha256",
-        "ot00-earlgrey-a2-root-slhdsa-dev-0.pub.pem": "ot00-earlgrey-a2-root-slhdsa-dev-0:domain=PreHashedSha256",
+        "ot00-earlgrey-a2-root-slhdsa-prod-0.pub.der": "ot00-earlgrey-a2-root-slhdsa-prod-0:domain=PreHashedSha256",
+        "ot00-earlgrey-a2-root-slhdsa-prod-1.pub.der": "ot00-earlgrey-a2-root-slhdsa-prod-1:domain=PreHashedSha256",
+        "ot00-earlgrey-a2-root-slhdsa-prod-2.pub.der": "ot00-earlgrey-a2-root-slhdsa-prod-2:domain=PreHashedSha256",
+        "ot00-earlgrey-a2-root-slhdsa-dev-0.pub.der": "ot00-earlgrey-a2-root-slhdsa-dev-0:domain=PreHashedSha256",
     },
     keytype = "slh-dsa",
     profile = "earlgrey-a2-open-root",
@@ -67,22 +67,22 @@ otp_json_rot_keys(
                 "ROT_CREATOR_AUTH_CODESIGN_ECDSA_KEY3": "0x5b42287ff8463b12e686b60279f1c9a8370f01dafb673cc326e64431edbd29844f75b5db48ec5a487e5d9d36a63e62c890d2602ac7ecb9d85c4c9bd016be162e",
 
                 # slhdsa OTP values created with `opentitantool spx key show <key>`
-                # ot00-earlgrey-a2-root-slhdsa-prod-0.pub.pem
+                # ot00-earlgrey-a2-root-slhdsa-prod-0.pub.der
                 "ROT_CREATOR_AUTH_CODESIGN_SPX_KEY_TYPE0": otp_hex(CONST.SIGVERIFY.KEY_TYPE.PROD),
                 "ROT_CREATOR_AUTH_CODESIGN_SPX_KEY0": "0x8a23a0ea1a825290e4bd61f5c3792e5399675a41f68e672eb657167e0fe263ee",
                 "ROT_CREATOR_AUTH_CODESIGN_SPX_KEY_CONFIG0": otp_hex(CONST.SPX_CONFIG_ID.SHA2_128S_PREHASH),
 
-                # ot00-earlgrey-a2-root-slhdsa-prod-1.pub.pem
+                # ot00-earlgrey-a2-root-slhdsa-prod-1.pub.der
                 "ROT_CREATOR_AUTH_CODESIGN_SPX_KEY_TYPE1": otp_hex(CONST.SIGVERIFY.KEY_TYPE.PROD),
                 "ROT_CREATOR_AUTH_CODESIGN_SPX_KEY1": "0x8bb4673c2235ed4a7b2ae48ba50fffec77c651e7bd9a40cffc629ee745498882",
                 "ROT_CREATOR_AUTH_CODESIGN_SPX_KEY_CONFIG1": otp_hex(CONST.SPX_CONFIG_ID.SHA2_128S_PREHASH),
 
-                # ot00-earlgrey-a2-root-slhdsa-prod-2.pub.pem
+                # ot00-earlgrey-a2-root-slhdsa-prod-2.pub.der
                 "ROT_CREATOR_AUTH_CODESIGN_SPX_KEY_TYPE2": otp_hex(CONST.SIGVERIFY.KEY_TYPE.PROD),
                 "ROT_CREATOR_AUTH_CODESIGN_SPX_KEY2": "0x3d803f6fd9daf4b660b279ed08c8c8954f99abe6ba8f936436681830dee816f0",
                 "ROT_CREATOR_AUTH_CODESIGN_SPX_KEY_CONFIG2": otp_hex(CONST.SPX_CONFIG_ID.SHA2_128S_PREHASH),
 
-                # ot00-earlgrey-a2-root-slhdsa-dev-0.pub.pem
+                # ot00-earlgrey-a2-root-slhdsa-dev-0.pub.der
                 "ROT_CREATOR_AUTH_CODESIGN_SPX_KEY_TYPE3": otp_hex(CONST.SIGVERIFY.KEY_TYPE.DEV),
                 "ROT_CREATOR_AUTH_CODESIGN_SPX_KEY3": "0x9577ad5c5d03d7d4860c2b6a2501e7ea5982e0555520c2b0b845a5b3587cb0cf",
                 "ROT_CREATOR_AUTH_CODESIGN_SPX_KEY_CONFIG3": otp_hex(CONST.SPX_CONFIG_ID.SHA2_128S_PREHASH),
