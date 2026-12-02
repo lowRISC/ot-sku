@@ -4,29 +4,13 @@
 # SPDX-License-Identifier: Apache-2.0
 -->
 
-# Open Market SKU Keygen Templates
+# Open Market SKU Fake Keygen
 
-This subdirectory contains `hsmtool` templates for generating the key material
-for the Open Market SKU and a simple SoftHSM2 configuration for practicing the
-keygen process.
+This directory contains fake key material for use with the Open Market SKU.
+A SoftHSM2 token is checked-in which holds the fake keys, and there are also some scripts for practicing the keygen process.
 
-There are 3 classes of keys to be generated:
-- root keys
-- owner keys
-- application keys
-
-In each of the subdirs `root`, `owner` and `application`, there are hsmtool JSON
-templates to perform keygen and export.  The templates are simply the JSON form
-of the command-line arguments that you'd use to perform a given operation.
-
-The following templates are included in each of the subdirs:
-
-- `keygen.json5`: Generate ECDSA and SLHDSA keys.
-- `export.json5`: Export the private key material.
-- `export_public.json5`: Export the public key material.
-
-The exported ECDSA key material is in DER format and the exported SLH-DSA key material is in PEM format.
-Both contain the standard PKCS#8 (/ SPKI) key objects.
+The keys are generated using the templates in [`skus/open/keygen_templates`](skus/open/keygen_templates/), which are also used for real key generation.
+See the [keygen template documentation](skus/open/keygen_templates/README.md) for more information.
 
 ## Practicing with SoftHSM2
 
