@@ -9,32 +9,33 @@ set -eou pipefail
 : ${TOKEN:=temp}
 : ${PIN:=123456}
 
-DIR=$(dirname $0)
-
 function keygen_and_export {
   local dir=$1
-  echo "Generating keys for $1"
+  local templates="${TEMPLATE_DIR}/${dir}"
+  echo "Generating keys for ${dir} using the ${templates} templates"
 
-  cd ${dir}
-  ${HSMTOOL} -t ${TOKEN} -u user -p ${PIN} exec keygen.json5
-  ${HSMTOOL} -t ${TOKEN} -u user -p ${PIN} exec export.json5
-  ${HSMTOOL} -t ${TOKEN} -u user -p ${PIN} exec export_public.json5
+  mkdir -p "${dir}"
+  cd "${dir}"
+  "${HSMTOOL}" -t "${TOKEN}" -u user -p "${PIN}" exec "${templates}/keygen.json5"
+  "${HSMTOOL}" -t "${TOKEN}" -u user -p "${PIN}" exec "${templates}/export.json5"
+  "${HSMTOOL}" -t "${TOKEN}" -u user -p "${PIN}" exec "${templates}/export_public.json5"
 
   shopt -s nullglob
-  tar -zcf ${dir}-private.tar.gz *.pem *.der
-  tar -zcf ${dir}-public.tar.gz *.pub.pem *.pub.der
+  tar -zcf "${dir}-private.tar.gz" *.pem *.der
+  tar -zcf "${dir}-public.tar.gz" *.pub.pem *.pub.der
   shopt -u nullglob
   cd ..
 
-  echo "Finished generating keys for $1"
+  echo "Finished generating keys for ${dir}"
 }
 
 # Change directory to the repository root
-cd $(dirname $0)
-cd $(git rev-parse --show-toplevel)
+cd "$(dirname "$0")"
+cd "$(git rev-parse --show-toplevel)"
 source skus/open/fake_keygen/softhsm_sourceme.sh
+TEMPLATE_DIR="${PWD}/skus/open/keygen_templates"
 
-# Now change to the keygen subdir and generate keys
+# Now change to this fake keygen subdir, which holds the generated keys
 cd skus/open/fake_keygen
 keygen_and_export root
 keygen_and_export owner
