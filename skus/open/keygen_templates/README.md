@@ -24,9 +24,8 @@ Each sub-directory contains the following 3 `hsmtool` execution templates:
 > All of these should be handled with due diligence, in an appropriately secure, controlled (and ideally auditable) process.
 > Apart from these cases, **no private key material should ever leave the HSM**.
 
-<!-- TODO: consider making both key types DER, as this is a historical artifact of the old SPHINCS+ support. -->
 When you use these templates via `hsmtool exec <template>`, any exported files will be written relative to the current working directory, so you should run this from wherever you want the keys to be written.
-The exported ECDSA key material is in DER format and the exported SLH-DSA key material is in PEM format.
+All exported key material is in DER format, which guarantees canonical key fingerprints for use in ceremony logs.
 Both contain the standard PKCS#8/SPKI key objects.
 
 Note that `hsmtool` refuses to generate a key if an object with the same label already exists on the token, meaning that running these key generation templates a second time will fail when they hit an existing key.
