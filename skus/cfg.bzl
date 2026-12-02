@@ -12,7 +12,7 @@ EXT_EARLGREY_SKUS = {
     ############################################################################
     # Emulation SKUs
     ############################################################################
-    "emulation_open": {
+    "ot01_emulation": {
         "otp": "oe01",
         "ca_data": "@lowrisc_opentitan//sw/device/silicon_creator/manuf/keys/fake:ca_data",
         "dice_format": "x509",
@@ -24,7 +24,7 @@ EXT_EARLGREY_SKUS = {
         "ecdsa_key": {"@lowrisc_opentitan//sw/device/silicon_creator/lib/ownership/keys/fake:ecdsa_keyset": "app_prod_0"},
         "spx_key": {"@lowrisc_opentitan//sw/device/silicon_creator/lib/ownership/keys/fake:slh_dsa_keyset": "app_prod_0"},
         "signature_prefix": None,
-        "orchestrator_cfg": "@provisioning_exts//open/orchestrator:emulation_open",
+        "orchestrator_cfg": "@provisioning_exts//open/orchestrator:ot01_emulation",
     },
 
     ############################################################################
