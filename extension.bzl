@@ -40,11 +40,12 @@ _ARCHIVES = {
     },
 }
 
-def _extra_impl(mctx):
+def _extra_impl(_mctx):
     for (name, info) in _ARCHIVES.items():
         http_archive(
             name = name,
-            **info
+            url = info["url"],
+            sha256 = info["digest"].replace("sha256:", "", 1) if "digest" in info else "",
         )
     hub_repo(
         name = "provisioning_exts_extra",
