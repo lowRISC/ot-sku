@@ -42,11 +42,25 @@ _ARCHIVES = {
 
 def _extra_impl(_mctx):
     for (name, info) in _ARCHIVES.items():
+        # Copy the dict (excluding digest) otherise we'll modify _ARCHIVES
+        info_args = {k: v for k, v in info.items() if k != "digest"}
+        
+        if "digest" in info:
+            # We have a digest, check it's formatting
+            first_part, sep, second_part = info["digest"].partition(":")
+
+            if sep and first_part != "sha256":
+                # Hash prefix is specified but not valid
+                fail("Bad hash type in ARCHIVES list: '{}' is not supported".format(first_part))
+            else:
+                # Grab the digest value
+                # Also support sha256 digests with value and no hash-type prefix
+                info_args["sha256"] = second_part if sep else first_part
+
         http_archive(
             name = name,
-            url = info["url"],
-            sha256 = info["digest"].replace("sha256:", "", 1) if "digest" in info else "",
-        )
+            **info_args,
+            )
     hub_repo(
         name = "provisioning_exts_extra",
         repo_mapping = {
