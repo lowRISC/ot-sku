@@ -54,6 +54,7 @@ jobs:
             "/repos/${{ github.repository }}/actions/workflows/pre-sign-release.yml/dispatches" \
             -f "ref=refs/heads/$TESTING_BRANCH" \
             -f "inputs[release_tag]=$RELEASE_TAG" \
+            -f "inputs[sku]=fake_do_not_use" \
             -f "inputs[create_branch]=$CREATE_BRANCH" >> $GITHUB_OUTPUT
           echo "" >> $GITHUB_OUTPUT
           echo "EOF" >> $GITHUB_OUTPUT
