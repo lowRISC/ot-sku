@@ -44,7 +44,7 @@ def _extra_impl(_mctx):
     for (name, info) in _ARCHIVES.items():
         # Copy the dict (excluding digest) otherise we'll modify _ARCHIVES
         info_args = {k: v for k, v in info.items() if k != "digest"}
-        
+
         if "digest" in info:
             # We have a digest, check it's formatting
             first_part, sep, second_part = info["digest"].partition(":")
@@ -59,8 +59,8 @@ def _extra_impl(_mctx):
 
         http_archive(
             name = name,
-            **info_args,
-            )
+            **info_args
+        )
     hub_repo(
         name = "provisioning_exts_extra",
         repo_mapping = {
