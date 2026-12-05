@@ -1,0 +1,80 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="910" height="300" viewBox="0 0 910 300"
+  font-family="Arial, Helvetica, sans-serif" font-size="12">
+  <defs>
+    <marker id="a8" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+      <path d="M0,0 L8,4 L0,8 z" fill="#000" />
+    </marker>
+  </defs>
+  <rect x="0" y="0" width="910" height="300" fill="#fff" />
+  <g text-anchor="middle" font-weight="bold" font-size="13">
+    <text x="165" y="30">Chip Probe (CP)</text>
+    <text x="590" y="30">Final Test (FT)</text>
+  </g>
+  <g fill="#fbe5d6" stroke="#000" stroke-width="1.2">
+    <rect x="90" y="45" width="150" height="40" />
+    <rect x="310" y="45" width="560" height="40" />
+  </g>
+  <g text-anchor="middle" font-weight="bold">
+    <text x="165" y="69">Host &amp; ATE</text>
+    <text x="590" y="69">Host &amp; ATE</text>
+  </g>
+  <rect x="490" y="155" width="390" height="95" fill="none" stroke="#888" stroke-width="1.2"
+    stroke-dasharray="5 3" />
+  <text x="685" y="242" text-anchor="middle" font-size="11" fill="#555">Personalization</text>
+  <g stroke="#000" stroke-width="1.2">
+    <rect x="90" y="170" width="150" height="50" fill="#dae8fc" />
+    <rect x="310" y="170" width="150" height="50" fill="#dae8fc" />
+    <rect x="500" y="170" width="150" height="50" fill="#e2f0d9" />
+    <rect x="720" y="170" width="150" height="50" fill="#e2f0d9" />
+  </g>
+  <g text-anchor="middle">
+    <g font-weight="bold">
+      <text x="165" y="191">Provisioning</text>
+      <text x="385" y="191">Individualization</text>
+      <text x="575" y="191">Flash Scrambling</text>
+      <text x="795" y="191">Personalization</text>
+    </g>
+    <text x="165" y="208">Tokens &amp; wafer secret</text>
+    <text x="385" y="208">OTP configuration</text>
+    <text x="575" y="208">Scrambling setup</text>
+    <text x="795" y="208">Identity &amp; owner</text>
+  </g>
+  <text text-anchor="middle" font-weight="bold">
+    <tspan x="32" y="191">Blank</tspan>
+    <tspan x="32" y="206">wafer</tspan>
+  </text>
+  <g fill="none" stroke="#000" stroke-width="1.2" marker-end="url(#a8)">
+    <path d="M58,195 L89,195" />
+    <path d="M240,195 L309,195" />
+    <path d="M460,195 L499,195" />
+    <path d="M650,195 L719,195" />
+  </g>
+  <g fill="none" stroke="#000" stroke-width="1.2" marker-end="url(#a8)">
+    <path d="M140,85 L140,169" />
+    <path d="M190,170 L190,86" />
+    <path d="M385,85 L385,169" />
+    <path d="M770,170 L770,86" />
+    <path d="M820,85 L820,169" />
+  </g>
+  <g font-size="11">
+    <g text-anchor="end">
+      <text x="134" y="122">secrets &amp;</text>
+      <text x="134" y="136">tokens</text>
+      <text x="764" y="122">certificates</text>
+      <text x="764" y="136">to endorse</text>
+    </g>
+    <text x="196" y="130">device ID</text>
+    <text x="391" y="130">device ID</text>
+    <text x="826" y="122">endorsed</text>
+    <text x="826" y="136">certificates</text>
+  </g>
+  <text x="30" y="282" font-weight="bold" font-size="11">Runs as:</text>
+  <g stroke="#000" stroke-width="1">
+    <rect x="85" y="272" width="14" height="12" fill="#dae8fc" />
+    <rect x="255" y="272" width="14" height="12" fill="#e2f0d9" />
+  </g>
+  <g font-size="11">
+    <text x="104" y="282">Unsigned image (SRAM)</text>
+    <text x="274" y="282">Signed binary (flash)</text>
+  </g>
+</svg>
