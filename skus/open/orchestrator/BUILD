@@ -16,7 +16,7 @@ sku_cert(
 )
 
 sku_cfg(
-    name = "emulation_open",
+    name = "ot01_emulation",
     testonly = True,
     dice_ca = "@lowrisc_opentitan//sw/host/provisioning/orchestrator/configs/skus:emulation_dice_ca",
     ext_ca = "@lowrisc_opentitan//sw/host/provisioning/orchestrator/configs/skus:emulation_ext_ca",
@@ -24,12 +24,12 @@ sku_cfg(
     owner_fw_boot_str = "Bare metal PASS!",
     package = "npcr13",
     perso_bin_suffix = "ft_personalize_{sku}_{target}.prod_key_0.prod_key_0.signed.bin",
-    perso_bins = ["@lowrisc_opentitan//sw/device/silicon_creator/manuf/base:ft_personalize_emulation_open"],
+    perso_bins = ["@lowrisc_opentitan//sw/device/silicon_creator/manuf/base:ft_personalize_ot01_emulation"],
     product = "earlgrey_a2",
     scrambling_bin_suffix = "ft_flash_scramble_{sku}_{target}.prod_key_0.prod_key_0.signed.bin",
-    scrambling_bins = ["@lowrisc_opentitan//sw/device/silicon_creator/manuf/base:ft_flash_scramble_emulation_open"],
+    scrambling_bins = ["@lowrisc_opentitan//sw/device/silicon_creator/manuf/base:ft_flash_scramble_ot01_emulation"],
     si_creator = "nuvoton",
-    sku_name = "emulation_open",
+    sku_name = "ot01_emulation",
     target_lc_state = "prod",
     token_encrypt_key = "@lowrisc_opentitan//sw/device/silicon_creator/manuf/keys/fake:rma_unlock_enc_rsa3072.pub.der",
 )
