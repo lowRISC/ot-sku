@@ -8,10 +8,11 @@ package(default_visibility = ["//visibility:public"])
 
 filegroup(
     name = "all_keys",
-    srcs = glob([
-        "*.der",
-        "*.pem",
-    ]),
+    # Currently, only DER keys are used.
+    srcs = glob(["*.der"]) + glob(
+        ["*.pem"],
+        allow_empty = True,
+    ),
 )
 
 keyset(
@@ -31,9 +32,9 @@ keyset(
     name = "spxset",
     build_setting_default = "",
     keys = {
-        "nuvoton-ot00-app-slhdsa-prod-0.pub.pem": "nuvoton-ot00-app-slhdsa-prod-0:domain=PreHashedSha256",
-        "nuvoton-ot00-app-slhdsa-prod-1.pub.pem": "nuvoton-ot00-app-slhdsa-prod-1:domain=PreHashedSha256",
-        "nuvoton-ot00-app-slhdsa-dev-0.pub.pem": "nuvoton-ot00-app-slhdsa-dev-0:domain=PreHashedSha256",
+        "nuvoton-ot00-app-slhdsa-prod-0.pub.der": "nuvoton-ot00-app-slhdsa-prod-0:domain=PreHashedSha256",
+        "nuvoton-ot00-app-slhdsa-prod-1.pub.der": "nuvoton-ot00-app-slhdsa-prod-1:domain=PreHashedSha256",
+        "nuvoton-ot00-app-slhdsa-dev-0.pub.der": "nuvoton-ot00-app-slhdsa-dev-0:domain=PreHashedSha256",
     },
     keytype = "slh-dsa",
     profile = "nuvoton-ot00-app",

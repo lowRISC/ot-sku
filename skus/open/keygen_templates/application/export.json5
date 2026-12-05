@@ -5,46 +5,46 @@
 [
         {
           "command": "ecdsa-export",
-          label: "nuvoton-ot00-owner-ecdsa-0"
-          filename: "nuvoton-ot00-owner-ecdsa-0.priv.der"
+          label: "nuvoton-ot00-app-ecdsa-prod-0"
+          filename: "nuvoton-ot00-app-ecdsa-prod-0.priv.der"
           "private": true,
           "format": "Der",
         },
         {
           "command": "ecdsa-export",
-          label: "nuvoton-ot00-activate-ecdsa-0"
-          filename: "nuvoton-ot00-activate-ecdsa-0.priv.der"
+          label: "nuvoton-ot00-app-ecdsa-prod-1"
+          filename: "nuvoton-ot00-app-ecdsa-prod-1.priv.der"
           "private": true,
           "format": "Der",
         },
         {
           "command": "ecdsa-export",
-          label: "nuvoton-ot00-unlock-ecdsa-0"
-          filename: "nuvoton-ot00-unlock-ecdsa-0.priv.der"
+          label: "nuvoton-ot00-app-ecdsa-dev-0"
+          filename: "nuvoton-ot00-app-ecdsa-dev-0.priv.der"
           "private": true,
           "format": "Der",
         },
 
         {
           "command": "slh-dsa-export",
-          "label": "nuvoton-ot00-owner-slhdsa-0",
-          "filename": "nuvoton-ot00-owner-slhdsa-0.priv.pem",
+          "label": "nuvoton-ot00-app-slhdsa-prod-0",
+          "filename": "nuvoton-ot00-app-slhdsa-prod-0.priv.der",
           "private": true,
-          "format": "Pem",
+          "format": "Der",
         },
         {
           "command": "slh-dsa-export",
-          "label": "nuvoton-ot00-activate-slhdsa-0",
-          "filename": "nuvoton-ot00-activate-slhdsa-0.priv.pem",
+          "label": "nuvoton-ot00-app-slhdsa-prod-1",
+          "filename": "nuvoton-ot00-app-slhdsa-prod-1.priv.der",
           "private": true,
-          "format": "Pem",
+          "format": "Der",
         },
         {
           "command": "slh-dsa-export",
-          "label": "nuvoton-ot00-unlock-slhdsa-0",
-          "filename": "nuvoton-ot00-unlock-slhdsa-0.priv.pem",
+          "label": "nuvoton-ot00-app-slhdsa-dev-0",
+          "filename": "nuvoton-ot00-app-slhdsa-dev-0.priv.der",
           "private": true,
-          "format": "Pem",
+          "format": "Der",
         },
 
 ]
