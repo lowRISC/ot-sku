@@ -69,7 +69,7 @@ def append_release_info_to_assets(assets_dict={}):
     """ Add in the prerelease info dict to the assets
         (if one specified) and return the new dict
     """
-    return dict({RELEASE_INFO_KEY: (str(RELEASE_INFO_FILEPATH),
+    return dict({RELEASE_INFO_KEY: (RELEASE_INFO_FILEPATH.stem,
                                     [RELEASE_INFO_FILEPATH.suffix])},
                 **assets_dict
                 )
