@@ -2,7 +2,39 @@
 # Licensed under the Apache License, Version 2.0, see LICENSE for details.
 # SPDX-License-Identifier: Apache-2.0
 
-load("@bazel_tools//tools/build_defs/repo:http.bzl", "http_archive")
+load(
+    "@bazel_tools//tools/build_defs/repo:http.bzl",
+    "http_archive",
+    "http_file",
+)
+
+# List of archive extensions which comes directly from http.bzl
+_BAZEL_SUPPORTED_ARCHIVE_FORMATS = [
+    "zip",
+    "jar",
+    "war",
+    "aar",
+    "nupkg",
+    "whl",
+    "tar",
+    "tar.gz",
+    "tgz",
+    "gz",
+    "tar.xz",
+    "txz",
+    "xz",
+    "tar.zst",
+    "tzst",
+    "zst",
+    "tar.bz2",
+    "tbz",
+    "bz2",
+    "ar",
+    "deb",
+    "7z",
+    "tar.br",
+    "br",
+]
 
 def _hub_repo_impl(rctx):
     for folder_name, spoke_file in rctx.attr.repo_mapping.items():
@@ -57,10 +89,24 @@ def _extra_impl(_mctx):
                 # Also support sha256 digests with value and no hash-type prefix
                 info_args["sha256"] = second_part if sep else first_part
 
-        http_archive(
-            name = name,
-            **info_args
-        )
+        # Check whether we have an archive or not
+        handled = False
+        for arch_ext in _BAZEL_SUPPORTED_ARCHIVE_FORMATS:
+            if "url" in info and info["url"].endswith(arch_ext):
+                # Is an archive
+                http_archive(
+                    name = name,
+                    **info_args
+                )
+                handled = True
+                break
+
+        if not handled:
+            http_file(
+                name = name,
+                **info_args
+            )
+
     hub_repo(
         name = "provisioning_exts_extra",
         repo_mapping = {
