@@ -65,6 +65,18 @@ def parse_json(pargs, asset_msg, json_str):
         sys.exit(1)
 
 
+def append_release_info_to_assets(assets_dict={}, presign_step=True):
+    """ Add in the prerelease info dict to the assets
+        (if one specified) and return the new dict.
+        Key defaults to presign - pass False for postsign step.
+    """
+    release_info_key = PRERELEASE_INFO_KEY if presign_step else RELEASE_INFO_KEY
+    return dict({release_info_key: (RELEASE_INFO_FILEPATH.stem,
+                                    [RELEASE_INFO_FILEPATH.suffix])},
+                **assets_dict
+                )
+
+
 def check_assets_match(*, archive_dict, asset_info_dict):
     """ Check two assets match by comparing URLSs and digest strings.
         URLs are parsed to eliminate possible formatting issues;
@@ -352,6 +364,11 @@ def cquery_path(pargs, label):
     return (pargs.ot_repo / Path(output[0])).resolve()
 
 
+# Constants for the release_info.json to avoid hardcoding everywhere...
+PRERELEASE_INFO_KEY = "prerelease_info"
+RELEASE_INFO_KEY = "release_info"
+RELEASE_INFO_FILEPATH = Path("release_info.json")
+
 ARCHIVES_EXTENSIONS = [
     ".zip", ".tar.xz",
 ]
@@ -400,7 +417,7 @@ def verify_archives_in_artefacts(pargs, release_info_json_dict, presign_release_
     """
         verify that needed entries in _ARCHIVES have same URL as the presign assets.
         @param pargs: Command line arguments
-        @param release_info_json_dict: Releae info dictionary from release_info.json
+        @param release_info_json_dict: Release info dict from RELEASE_INFO_FILEPATH
         @param presign_release_info: Info from the presign artefact release bundle
         @return True if all match, False if not
     """
@@ -420,7 +437,7 @@ def verify_archives_in_artefacts(pargs, release_info_json_dict, presign_release_
 
     needed_asset_info = get_release_asset_info(
         pargs, presign_release_info,
-        asset_infos
+        append_release_info_to_assets(asset_infos)
     )
 
     # Sanity check for no assets (which is probably incorrect but we can't check them here)
@@ -479,7 +496,7 @@ def create_presign_release(pargs):
         'presign_ot_sku_head': ot_sku_head,
         'release_artifacts': pargs.release_artifacts,
     }
-    release_info_json_path = Path("release_info.json")
+    release_info_json_path = Path(RELEASE_INFO_FILEPATH)
     release_info_json_path.write_text(json.dumps(release_info, indent="    "))
 
     # Create release.
@@ -516,12 +533,11 @@ def create_presign_branch(pargs):
     # Convert release target into a SHA.
     release_sha = target_commitish_to_sha(pargs, release_info["targetCommitish"])
 
-    # Get asset information.
     artifact_info = get_release_asset_info(
-        pargs, release_info, {
+        pargs, release_info, append_release_info_to_assets({
             ARTIFACTS[art]["presign_ext_repo"]: ARTIFACTS[art]["presign_name"]
             for art in pargs.release_artifacts
-        }
+        })
     )
 
     # Get the content of the original extension file.
@@ -563,12 +579,11 @@ def create_postsign_release(pargs):
     presign_release_info = get_release_info(pargs, pargs.post_sign)
     # Get asset information.
     release_info_artifact = get_release_asset_info(
-        pargs, presign_release_info, {
-            "": ("release_info", [".json"])
-        }
+        pargs, presign_release_info, append_release_info_to_assets()
     )
-    release_info = parse_json(pargs, "release_info.json",
-                              download_asset(pargs, release_info_artifact[""]))
+    release_info = parse_json(pargs, PRERELEASE_INFO_KEY,
+                              download_asset(pargs,
+                                             release_info_artifact[PRERELEASE_INFO_KEY]))
 
     # Switch the OpenTitan repository to the correct commit.
     run_or_exit(
@@ -617,7 +632,7 @@ def create_postsign_release(pargs):
         # We might have a smaller list if we release only a subset.
         'release_artifacts': release_artifacts,
     }
-    release_info_json_path = Path("release_info.json")
+    release_info_json_path = RELEASE_INFO_FILEPATH
     release_info_json_path.write_text(json.dumps(release_info, indent="    "))
 
     # Create release.
@@ -651,12 +666,14 @@ def create_postsign_branch(pargs):
     # Convert release target into a SHA.
     release_sha = target_commitish_to_sha(pargs, release_info["targetCommitish"])
 
-    # Get asset information.
+    # Get asset information
+    # Note: append_release_info_to_assets() will use the postsign key
+    # (presign_step = False)
     artifact_info = get_release_asset_info(
-        pargs, release_info, {
+        pargs, release_info, append_release_info_to_assets({
             art_info["release_ext_repo"]: art_info["release_name"]
             for art_info in ARTIFACTS.values()
-        },
+        }, False),
         allow_no_match=True,
     )
 
@@ -767,7 +784,7 @@ def main(argv):
         '--release-info',
         default=[],
         action='append',
-        help="Add key-value pair to the release_info.json file. The format is KEY=VALUE"
+        help=f"Add key-value pair to the {RELEASE_INFO_FILEPATH} file. The format is KEY=VALUE"
     )
     step_group = parser.add_mutually_exclusive_group(required=True)
     step_group.add_argument(
