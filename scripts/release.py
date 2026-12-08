@@ -65,11 +65,13 @@ def parse_json(pargs, asset_msg, json_str):
         sys.exit(1)
 
 
-def append_release_info_to_assets(assets_dict={}):
+def append_release_info_to_assets(assets_dict={}, presign_step=True):
     """ Add in the prerelease info dict to the assets
-        (if one specified) and return the new dict
+        (if one specified) and return the new dict.
+        Key defaults to presign - pass False for postsign step.
     """
-    return dict({RELEASE_INFO_KEY: (RELEASE_INFO_FILEPATH.stem,
+    release_info_key = PRERELEASE_INFO_KEY if presign_step else RELEASE_INFO_KEY
+    return dict({release_info_key: (RELEASE_INFO_FILEPATH.stem,
                                     [RELEASE_INFO_FILEPATH.suffix])},
                 **assets_dict
                 )
@@ -363,7 +365,8 @@ def cquery_path(pargs, label):
 
 
 # Constants for the release_info.json to avoid hardcoding everywhere...
-RELEASE_INFO_KEY = "prerelease_info"
+PRERELEASE_INFO_KEY = "prerelease_info"
+RELEASE_INFO_KEY = "release_info"
 RELEASE_INFO_FILEPATH = Path("release_info.json")
 
 ARCHIVES_EXTENSIONS = [
@@ -578,9 +581,9 @@ def create_postsign_release(pargs):
     release_info_artifact = get_release_asset_info(
         pargs, presign_release_info, append_release_info_to_assets()
     )
-    release_info = parse_json(pargs, RELEASE_INFO_KEY,
+    release_info = parse_json(pargs, PRERELEASE_INFO_KEY,
                               download_asset(pargs,
-                                             release_info_artifact[RELEASE_INFO_KEY]))
+                                             release_info_artifact[PRERELEASE_INFO_KEY]))
 
     # Switch the OpenTitan repository to the correct commit.
     run_or_exit(
@@ -663,12 +666,14 @@ def create_postsign_branch(pargs):
     # Convert release target into a SHA.
     release_sha = target_commitish_to_sha(pargs, release_info["targetCommitish"])
 
-    # Get asset information.
+    # Get asset information
+    # Note: append_release_info_to_assets() will use the postsign key
+    # (presign_step = False)
     artifact_info = get_release_asset_info(
-        pargs, release_info, {
+        pargs, release_info, append_release_info_to_assets({
             art_info["release_ext_repo"]: art_info["release_name"]
             for art_info in ARTIFACTS.values()
-        },
+        }, False),
         allow_no_match=True,
     )
 
