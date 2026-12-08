@@ -73,6 +73,8 @@ _ARCHIVES = {
 }
 
 def _extra_impl(_mctx):
+    bazel_build_files = {}  # Keyed on archive name, the build file to use
+
     for (name, info) in _ARCHIVES.items():
         # Copy the dict (excluding digest) otherise we'll modify _ARCHIVES
         info_args = {k: v for k, v in info.items() if k != "digest"}
@@ -98,6 +100,9 @@ def _extra_impl(_mctx):
                     name = name,
                     **info_args
                 )
+
+                # Build file which comes from the Archive
+                bazel_build_files[name] = "@{}//:BUILD.bazel".format(name)
                 handled = True
                 break
 
@@ -107,10 +112,13 @@ def _extra_impl(_mctx):
                 **info_args
             )
 
+            # Build file which is automatically created by http_file
+            bazel_build_files[name] = "@{}//file:BUILD".format(name)
+
     hub_repo(
         name = "provisioning_exts_extra",
         repo_mapping = {
-            name: "@{}//:BUILD.bazel".format(name)
+            name: bazel_build_files[name]
             for name in _ARCHIVES
         },
     )
