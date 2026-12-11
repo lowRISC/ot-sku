@@ -1,0 +1,157 @@
+<!--
+# Copyright lowRISC contributors (OpenTitan project).
+# Licensed under the Apache License, Version 2.0, see LICENSE for details.
+# SPDX-License-Identifier: Apache-2.0
+-->
+
+# HSM Key and Signature Helper Tool
+
+The HSM Key and Signature Helper Tool (`hsm_key_sig_tool.sh`) is a bash script that is designed to assist with the key generation and signing processes involved in producing a release. It is used in conjection with the `Create a pre-sign release` and `Create a post-sign release` github actions.
+
+This tool can be used for both a Soft HSM (implemented via the `softhsm2` tool) which manages the HSM slots on disk, or a hardware / networked HSM.
+
+**Note:** A Hardware HSM will require propriatory setup, both physically and on the PC. For example, the Entrust (previously Thales) nShield Edge requires a `preload` command to be run in order to allow access via smartcards and passwords. The tool in this folder can ONLY interface via a pkcs#11 backend library.
+
+The HSM Key and Signature Helper tool requires no external environment to be setup and will utilise bazel and a supplied `opentitan` checked out repository to locate external dependencies at runtime. It can also automatically download needed presign artefacts if desired, but note that manual steps are needed to commit changes to github.
+
+## Running the Tool
+Run the tool from [this repository root](../../../). The tool takes bash style optional arguments followed by a single command.  To view usage information simply run:
+
+```skus\open\fake_keygen\hsm_key_sig_tool.sh```
+
+**NOTE:** This tool is intended to be used for a manual process and therefore **by default it will run interactively** with user prompts. To run in non-interactive mode, use the `--force` option.
+
+### Aguments common to all Commands
+```--soft``` : Use a softhsm  
+```--force```: Do not use interactive mode; behave as if the default answer was provided to each prompt.
+
+### Required Environment Variables
+If you are using a hard HSM you MUST defined `HSMTOOL_MODULE` in the environment used by the tool.
+This must be set to a suitable library implemented pkcs#11.  
+If this is not provided the tool will prompt you and exit in error.
+
+## Commands
+
+### Generate Keys
+Key generation will create needed objects within the HSM. In the case of a softHSM this step will first create the slot if does not exist. You will be warned (in interactive mode) if objects already exist.
+
+```
+skus\open\fake_keygen\hsm_key_sig_tool.sh
+    --sku <sku>
+    --ot_repo <ot_repo_root>
+    keygen
+```
+
+Where:  
+- `<sku>` is the current SKU code in use, e.g `ot01`  
+- `<ot_repo_root>` is the absolute path to a suitable version of [opentitan](https://github.com/lowRISC/opentitan).  
+
+*NOTE:* Default options `--soft` and `--force` also apply.
+
+#### Operation
+If a softHSM is in use a slot is created (if applicable) using provided token and configuration information.  The softhsm will use the `data/` folder in this directory.  The softHSM library and configuration information are obtained from the `opentitan` repository.  
+For a hard HSM, HSMTOOL_MODULE must have been defined.  
+
+The [HSMTool](https://github.com/lowRISC/opentitan-signing-infra/tree/main/hsmtool) is then used to create key objects as specified in the [JSON config file](./root/keygen.json5) in the HSM.  The tool will check for any new objects, and respond accordingly.
+
+### Export Keys
+Key export will export previously generated keys from the HSM.  Public keys are always exported and for a softHSM private keys will also be exported.  
+Keys are always exported to the target folder that they are needed for the presign workflow to work (this is obtained directly from bazel rules).  
+
+```
+skus\open\fake_keygen\hsm_key_sig_tool.sh
+    --sku <sku>
+    --ot_repo <ot_repo_root>
+    export
+```
+
+Where:  
+- `<sku>` is the current SKU code in use, e.g `ot01`  
+- `<ot_repo_root>` is the absolute path to a suitable version of [opentitan](https://github.com/lowRISC/opentitan).  
+
+*NOTE:* Default options `--soft` and `--force` also apply.
+
+#### Operation
+In the case of a softHSM this is first setup ready for access.  
+In the case of a hard HSM the HSMTOOL_MODULE environment variable must be defined.  
+
+The tool will attempt to deduce the target path for the keys by running a bazel rule. The HSM is then interrogated to check for the existance of required key objects.
+
+The [HSMTool](https://github.com/lowRISC/opentitan-signing-infra/tree/main/hsmtool) is then used to export public key objects as specified in the [export JSON config file](./root/export_public.json5) in the HSM.  The tool will check exporting has been done ok.
+
+For a softHSM the private keys are also exported to the needed path using the [private export JSON](./root/export.json5).
+
+It would then be necessary to push changes to git so that the presign workflow will pick up the new publci keys correctly. The tool instructs how this should be done manually.
+
+### Signing
+Signing signs the digests generated by the presign workflow and updates the signature folder accordingly, ready for the postsign workflow action.  Signing is done once per target e.g `perso` and `rom_ext` so for both of these it must be done twice.  
+
+Signing can automatically deduce the artefacts generated by the presign action and install them; you also have the option to supply a tarball file on disk or a URL.
+
+```
+skus\open\fake_keygen\hsm_key_sig_tool.sh
+    --sku <sku>
+    --ot_repo <ot_repo_root>
+    --presign_type <presign_type>
+    [--presign_tarball <optional_presign_tarball>]
+    sign
+```
+
+Where:  
+- `<sku>` is the current SKU code in use, e.g `ot01`  
+- `<ot_repo_root>` is the absolute path to a suitable version of [opentitan](https://github.com/lowRISC/opentitan).  
+- `<presign_type>` is artefact selection, one of `perso` and `rom_ext`
+- `<optional_presign_tarball>` is a tarball containing the artefact, or the URL to one, if you don't want to use automated artefact fetching.
+
+*NOTE:* Default options `--soft` and `--force` also apply.  
+
+#### Operation
+In the case of a softHSM this is first setup ready for access.  
+In the case of a hard HSM the HSMTOOL_MODULE environment variable must be defined.  
+
+If `--presign_tarball` argument was provided the tool will check if a URL was supplied and download and extract the artefact.  If not, the tool will use `--presign_type` to instruct bazel to download and extract the artefact automatically.  
+
+The artefact should contain presign binaries, digests and a JSON config for the HSMTOOL; the tool will check for validity.
+
+The [HSMTool](https://github.com/lowRISC/opentitan-signing-infra/tree/main/hsmtool) is then used to sign the digests with the private keys inside the HSM.  The provided JSON (bundled in the artefact) instructs the key objects required.
+
+Signatures are then copied to the correct folder ready for commit into the github repo. This cannot be deduced automatically and so an environment variable is used to define the root of the signature output path (currently [.\signatures](.\signatures\))).
+
+Finally, on success the tool will instruct the manual actions which must be carried out to commit changes to git.  
+
+## Configuration Modifications
+The only mandatory argument as per above is `HSMTOOL_MODULE`, only applicable for a hardware HSM. However you can provide environment variables to the tool in order to modify the configuration or avoid having to enter environment variables each time.  
+
+### Predefining Command Line Arguments in the Environment
+| Argument | Environment Var | Definition |
+| :--- | :---: | :--- |
+| --sku | OT_SKU |SKU identifier in use |
+| --ot_repo | OT_REPO | Path of your local opentitan repository |
+
+### Additional Environment Variables
+These are defined in `scripts\global_vars.sh`:  
+
+| Argument | Default | Definition |
+| :--- | :---: | :--- |
+| TOKEN | temp |HSM Token name to create / read |
+| HSMUSER | user | Username to access the HSM |
+| SO_PIN | officer_pin | HSM Security officer role pin (likely only applies to softHSM) |
+| PIN | 123456 | HSM Standard user pin (likely only applies to softHSM) |
+| TOKEN_PATH | ./data | SoftHSM only: Path to where softHSM stores the slot data |
+| SIGS_PATHS | ../signatures | Root path of where signatures should be written |
+
+## Using this Tool in the Workflow Process
+This tool aids in the manual steps of the process.  Typically the flow would be as below (see [Create Release](../../../doc/create_release.md) for more details):  
+
+*Prerequsites: You have a suitable opentitan repository and this repository version on your disk*  
+
+1. [Hard HSM Only] Initialise the HSM
+2. [Optional] Generate keys with `skus\open\fake_keygen\hsm_key_sig_tool.sh <args> keygen`
+3. [Optional] Export public keys with `skus\open\fake_keygen\hsm_key_sig_tool.sh <args> export`
+4. [Optional if export key] Commit new keys and git push a branch to origin
+5. Run the `Create a presign release` workflow (on pushed branch) and choose a branch to create
+6. Locally checkout the branch created from the `Create a presign release` workflow
+7. Sign `perso` artefacts with `skus\open\fake_keygen\hsm_key_sig_tool.sh <args> sign`
+8. Sign `rom_ext` artefacts with `skus\open\fake_keygen\hsm_key_sig_tool.sh <args> sign`
+9. Commit new signatures and git push branch to origin
+10. Run the `Create a postsign release` workflow (on pushed branch) to generate final release

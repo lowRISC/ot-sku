@@ -48,6 +48,9 @@ Once the script completes, you can examine the files left in each of the `root`,
   public keys (respectively).
 - There will be a pair of TAR archives with the private and public key material.
 
+## HSM Key and Signature Helper Tool
+To make the manual flow easier without a setup phase you can use the [HSM Key and Signature Helper Tool](./key_sig_tool.md).
+
 ## TODOs
 
 1. Learn how to execute the templates on a real HSM rather than SoftHSM (for
