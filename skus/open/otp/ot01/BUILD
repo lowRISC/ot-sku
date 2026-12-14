@@ -266,11 +266,25 @@ otp_json(
 )
 
 otp_c_lib_and_personalized_images(
+    name = "ot01",
     image_seed = ":otp_json_image_seed",
     sw_overlays = [
         ":otp_json_creator_sw_cfg",
         ":otp_json_owner_sw_cfg",
         ":alert_digest_cfg",
         "@provisioning_exts//open/keys/root:root_keys",
+    ],
+)
+
+otp_c_lib_and_personalized_images(
+    name = "ot01_emulation",
+    image_seed = ":otp_json_image_seed",
+    sw_overlays = [
+        ":otp_json_creator_sw_cfg",
+        ":otp_json_owner_sw_cfg",
+        ":alert_digest_cfg",
+        # For the Emulation Open SKU, fake keys for signing are sourced from
+        # OpenTitan, so we also source the `ROT_CREATOR_AUTH_*` OTP config from there.
+        "@lowrisc_opentitan//sw/device/silicon_creator/rom/keys/fake/otp:json_rot_keys",
     ],
 )

@@ -6,6 +6,13 @@ name: Create a pre-sign release
 on:
   workflow_dispatch:
     inputs:
+      sku:
+        description: which SKU to release
+        required: true
+        type: string
+        options:
+        - fake_do_not_use
+        - ot01
       release_tag:
         description: GitHub release tag
         required: true
@@ -90,6 +97,7 @@ jobs:
             --verbose \
             --pre-sign \
             --ot-repo opentitan \
+            --sku="${{ inputs.sku }}" \
             --release-info=ot_repo="${{ inputs.ot_repo }}" \
             --release-title "$RELEASE_TAG" \
             --release-notes "$RELEASE_TAG" \

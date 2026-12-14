@@ -2,6 +2,8 @@
 # Licensed under the Apache License, Version 2.0, see LICENSE for details.
 # SPDX-License-Identifier: Apache-2.0
 
+load("//:cfg.bzl", "print_skus")
+
 package(default_visibility = ["//visibility:public"])
 
 # FT flow in open source requires this alias be defined.
@@ -14,4 +16,9 @@ alias(
 alias(
     name = "default_ft_ext_lib",
     actual = "//example:ft_ext_lib",
+)
+
+# Use this target to print the content of EXT_EARLGREY_SKUS, for auditing or debugging purposes.
+print_skus(
+    name = "print_skus",
 )

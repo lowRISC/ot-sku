@@ -5,85 +5,96 @@
 load("@lowrisc_opentitan//rules:signing.bzl", "offline_presigning_artifacts", "offline_signature_attach")
 load("@lowrisc_opentitan//rules:signing.bzl", "signature_test")
 load("@rules_pkg//pkg:tar.bzl", "pkg_tar")
-load(
-    "@lowrisc_opentitan//sw/device/silicon_creator/manuf/base:provisioning_inputs.bzl",
-    "disqualified_for_signing",
-)
 load("@provisioning_exts//:cfg.bzl", "EXT_EARLGREY_SKUS")
+load("//:cfg.bzl", "STANDARD_SKUS")
 
 package(default_visibility = ["//visibility:public"])
 
-SKU = "ot01"
+[
+    offline_presigning_artifacts(
+        name = "provisioning_{}".format(sku),
+        testonly = True,
+        srcs = [
+            "@lowrisc_opentitan//sw/device/silicon_creator/manuf/base:ft_personalize_{}".format(sku),
+            "@lowrisc_opentitan//sw/device/silicon_creator/manuf/base:ft_flash_scramble_{}".format(sku),
+        ],
+        ecdsa_key = EXT_EARLGREY_SKUS[sku]["ecdsa_key"],
+        manifest = "@lowrisc_opentitan//sw/device/silicon_creator/manuf/base:manifest_perso",
+        spx_key = EXT_EARLGREY_SKUS[sku]["spx_key"],
+        tags = ["manual"],
+    )
+    for sku in STANDARD_SKUS.keys()
+]
 
-offline_presigning_artifacts(
-    name = "provisioning_{}".format(SKU),
-    testonly = True,
-    srcs = [
-        "@lowrisc_opentitan//sw/device/silicon_creator/manuf/base:ft_personalize_{}".format(SKU),
-        "@lowrisc_opentitan//sw/device/silicon_creator/manuf/base:ft_flash_scramble_{}".format(SKU),
-    ],
-    ecdsa_key = EXT_EARLGREY_SKUS[SKU]["ecdsa_key"],
-    manifest = "@lowrisc_opentitan//sw/device/silicon_creator/manuf/base:manifest_perso",
-    spx_key = EXT_EARLGREY_SKUS[SKU]["spx_key"],
-    tags = ["manual"],
-)
+[
+    filegroup(
+        name = "binaries_{}".format(sku),
+        testonly = True,
+        srcs = ["provisioning_{}".format(sku)],
+        output_group = "binary",
+        tags = ["manual"],
+    )
+    for sku in STANDARD_SKUS.keys()
+]
 
-# We want to publish pre-signed binaries in the presign package.
-# Use a filegroup to capture the binary output group.
-filegroup(
-    name = "binaries_{}".format(SKU),
-    testonly = True,
-    srcs = ["provisioning_{}".format(SKU)],
-    output_group = "binary",
-    tags = ["manual"],
-)
+[
+    pkg_tar(
+        name = "presign_perso_{}".format(sku),
+        testonly = True,
+        srcs = [
+            "@provisioning_exts//shared/repo:presign_repo",
+            ":provisioning_{}".format(sku),
+            ":binaries_{}".format(sku),
+        ],
+        extension = "tar.xz",
+        mode = "0644",
+        tags = ["manual"],
+    )
+    for sku in STANDARD_SKUS.keys()
+]
 
-pkg_tar(
-    name = "presign_perso",
-    testonly = True,
-    srcs = [
-        "@provisioning_exts//shared/repo:presign_repo",
-        ":provisioning_{}".format(SKU),
-        ":binaries_{}".format(SKU),
-    ],
-    extension = "tar.xz",
-    mode = "0644",
-    tags = ["manual"],
-)
+[
+    offline_signature_attach(
+        name = "signed_{}".format(sku),
+        testonly = True,
+        srcs = [
+            "@provisioning_exts_extra//presign_perso_{}:presigned".format(sku),
+        ],
+        ecdsa_signatures = [
+            "{}:ecdsa_signatures".format(EXT_EARLGREY_SKUS[sku]["signature_prefix"]),
+        ],
+        spx_signatures = [
+            "{}:spx_signatures".format(EXT_EARLGREY_SKUS[sku]["signature_prefix"]),
+        ],
+        tags = ["manual"],
+    )
+    for sku in STANDARD_SKUS.keys()
+]
 
-offline_signature_attach(
-    name = "signed",
-    testonly = True,
-    srcs = [
-        "@provisioning_exts_extra//presign_perso:presigned",
-    ],
-    ecdsa_signatures = [
-        "{}:ecdsa_signatures".format(EXT_EARLGREY_SKUS[SKU]["signature_prefix"]),
-    ],
-    spx_signatures = [
-        "{}:spx_signatures".format(EXT_EARLGREY_SKUS[SKU]["signature_prefix"]),
-    ],
-    tags = ["manual"],
-)
+[
+    signature_test(
+        name = "signature_test_{}".format(sku),
+        srcs = [
+            ":signed_{}".format(sku),
+        ],
+        ecdsa_key = EXT_EARLGREY_SKUS[sku]["ecdsa_key"],
+        spx_key = EXT_EARLGREY_SKUS[sku]["spx_key"],
+        tags = ["manual"],
+    )
+    for sku in STANDARD_SKUS.keys()
+]
 
-signature_test(
-    name = "signature_test",
-    srcs = [
-        ":signed",
-    ],
-    ecdsa_key = EXT_EARLGREY_SKUS[SKU]["ecdsa_key"],
-    spx_key = EXT_EARLGREY_SKUS[SKU]["spx_key"],
-    tags = ["manual"],
-)
-
-pkg_tar(
-    name = "perso_release",
-    testonly = True,
-    srcs = [
-        ":signed",
-        "@provisioning_exts//shared/repo:file_repo",
-    ],
-    extension = "tar.xz",
-    mode = "0644",
-    tags = ["manual"],
-)
+[
+    pkg_tar(
+        name = "perso_release_{}".format(sku),
+        testonly = True,
+        srcs = [
+            ":signed_{}".format(sku),
+            "@provisioning_exts//shared/repo:file_repo",
+        ],
+        extension = "tar.xz",
+        mode = "0644",
+        tags = ["manual"],
+    )
+    for sku in STANDARD_SKUS.keys()
+]
