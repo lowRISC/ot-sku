@@ -93,7 +93,8 @@ def read_extension_bzl(pargs, extension_bzl):
     # Look for an assignment to '_ARCHIVES'
     archives_assign = None
     for stmt in extension_ast.body:
-        if isinstance(stmt, ast.Assign) and len(stmt.targets) == 1 and stmt.targets[0].id == '_ARCHIVES':  # noqa:E501
+        if (isinstance(stmt, ast.Assign) and len(stmt.targets) == 1 and
+                isinstance(stmt.targets[0], ast.Name) and stmt.targets[0].id == '_ARCHIVES'):  # noqa:E501
             archives_assign = stmt
     if not archives_assign:
         print_error(pargs, "could not find assignement to _ARCHIVES in extension.bzl")
@@ -101,7 +102,7 @@ def read_extension_bzl(pargs, extension_bzl):
 
     # Evaluate the original dictionary.
     if not isinstance(archives_assign.value, ast.Dict):
-        print_error("Cannot process _ARCHIVES in extension.bzl: a dictionary was expected")
+        print_error(pargs, "Cannot process _ARCHIVES in extension.bzl: a dictionary was expected")
         sys.exit(1)
     # Note that `literal_eval` is safe, it will not execute any python code. The downside
     # is that it only works for constants expressions but we know this is the case since
@@ -425,7 +426,7 @@ def verify_archives_in_artefacts(pargs, release_info_json_dict, presign_release_
 
     # Sanity check for no assets (which is probably incorrect but we can't check them here)
     if not needed_asset_info:
-        print_warning("No presign assets in presign release - cannot check against codebase")
+        print_warning(pargs, "No presign assets in presign release - cannot check against codebase")
         return
 
     # For every and any asset entry in `needed_asset_info' there should be a matching entry in
