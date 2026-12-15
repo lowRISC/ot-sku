@@ -2,7 +2,7 @@
 # Licensed under the Apache License, Version 2.0, see LICENSE for details.
 # SPDX-License-Identifier: Apache-2.0
 
-load("//:cfg.bzl", "print_skus")
+load("//:cfg.bzl", "check_skus", "print_skus")
 
 package(default_visibility = ["//visibility:public"])
 
@@ -21,4 +21,9 @@ alias(
 # Use this target to print the content of EXT_EARLGREY_SKUS, for auditing or debugging purposes.
 print_skus(
     name = "print_skus",
+)
+
+# Use this target to check generated SKUs against an existing cfg.bzl for test & debug.
+check_skus(
+    name = "check_generated_skus",
 )
