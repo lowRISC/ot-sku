@@ -26,46 +26,51 @@ hub_repo = repository_rule(
 # Important note: this dictionary is read and modified by the release script (script/release.py).
 # Therefore, it needs to remain a constant dictionary which can be parsed by the python ast module.
 _ARCHIVES = {
-    "presign_perso": {
-        "url": "https://github.com/lowRISC/ot-sku/releases/download/FAKE_BUILD_20260518_rc00/presign_perso.tar.xz",
-    },
-    "presign_rom_ext": {
-        "url": "https://github.com/lowRISC/ot-sku/releases/download/FAKE_BUILD_20260518_rc00/presign_rom_ext.tar.xz",
-    },
-    "perso_release": {
-        "url": "https://github.com/lowRISC/ot-sku/releases/download/FAKE_RELEASE_20260518_rc00/perso_release.tar.xz",
-    },
-    "rom_ext_release": {
-        "url": "https://github.com/lowRISC/ot-sku/releases/download/FAKE_RELEASE_20260518_rc00/rom_ext_release.tar.xz",
+    "ot00": {
+        "presign_perso": {
+            "url": "https://github.com/lowRISC/ot-sku/releases/download/FAKE_BUILD_20260518_rc00/presign_perso.tar.xz",
+        },
+        "presign_rom_ext": {
+            "url": "https://github.com/lowRISC/ot-sku/releases/download/FAKE_BUILD_20260518_rc00/presign_rom_ext.tar.xz",
+        },
+        "perso_release": {
+            "url": "https://github.com/lowRISC/ot-sku/releases/download/FAKE_RELEASE_20260518_rc00/perso_release.tar.xz",
+        },
+        "rom_ext_release": {
+            "url": "https://github.com/lowRISC/ot-sku/releases/download/FAKE_RELEASE_20260518_rc00/rom_ext_release.tar.xz",
+        },
     },
 }
 
 def _extra_impl(_mctx):
-    for (name, info) in _ARCHIVES.items():
-        # Copy the dict (excluding digest) otherise we'll modify _ARCHIVES
-        info_args = {k: v for k, v in info.items() if k != "digest"}
+    for (sku, archives) in _ARCHIVES.items():
+        for (name, info) in archives.items():
+            # Copy the dict (excluding digest) otherise we'll modify _ARCHIVES
+            info_args = {k: v for k, v in info.items() if k != "digest"}
 
-        if "digest" in info:
-            # We have a digest, check it's formatting
-            first_part, sep, second_part = info["digest"].partition(":")
+            if "digest" in info:
+                # We have a digest, check it's formatting
+                first_part, sep, second_part = info["digest"].partition(":")
 
-            if sep and first_part != "sha256":
-                # Hash prefix is specified but not valid
-                fail("Bad hash type in ARCHIVES list: '{}' is not supported".format(first_part))
-            else:
-                # Grab the digest value
-                # Also support sha256 digests with value and no hash-type prefix
-                info_args["sha256"] = second_part if sep else first_part
+                if sep and first_part != "sha256":
+                    # Hash prefix is specified but not valid
+                    fail("Bad hash type in ARCHIVES list: '{}' is not supported".format(first_part))
+                else:
+                    # Grab the digest value
+                    # Also support sha256 digests with value and no hash-type prefix
+                    info_args["sha256"] = second_part if sep else first_part
 
-        http_archive(
-            name = name,
-            **info_args
-        )
+            http_archive(
+                name = "{}_{}".format(name, sku),
+                **info_args
+            )
+
     hub_repo(
         name = "provisioning_exts_extra",
         repo_mapping = {
-            name: "@{}//:BUILD.bazel".format(name)
-            for name in _ARCHIVES
+            "{}_{}".format(name, sku): "@{}_{}//:BUILD.bazel".format(name, sku)
+            for name in archives
+            for (sku, archives) in _ARCHIVES.items()
         },
     )
 
