@@ -27,6 +27,11 @@ load(
     "otp_c_lib_and_personalized_images",
 )
 
+load(
+    "@provisioning_exts//:cfg.bzl",
+    "OTP_KEYS_CFGS",
+)
+
 package(default_visibility = ["//visibility:public"])
 
 ################################################################################
@@ -272,7 +277,7 @@ otp_c_lib_and_personalized_images(
         ":otp_json_creator_sw_cfg",
         ":otp_json_owner_sw_cfg",
         ":alert_digest_cfg",
-        "@provisioning_exts//open/keys/root/nuvoton_ot00:rootkeyotps",
+        OTP_KEYS_CFGS["ot01"],
     ],
 )
 
@@ -283,8 +288,6 @@ otp_c_lib_and_personalized_images(
         ":otp_json_creator_sw_cfg",
         ":otp_json_owner_sw_cfg",
         ":alert_digest_cfg",
-        # For the Emulation Open SKU, fake keys for signing are sourced from
-        # OpenTitan, so we also source the `ROT_CREATOR_AUTH_*` OTP config from there.
-        "@lowrisc_opentitan//sw/device/silicon_creator/rom/keys/fake/otp:json_rot_keys",
+        OTP_KEYS_CFGS["oe01"],
     ],
 )
