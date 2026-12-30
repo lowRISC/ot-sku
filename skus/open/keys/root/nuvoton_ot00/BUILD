@@ -15,7 +15,7 @@ load(
     "@lowrisc_opentitan//rules:otp.bzl",
     "otp_hex",
 )
-load("//open/keys:defs.bzl", "make_keysets", "make_otp_partitions")
+load("//open/keys:defs.bzl", "make_keysets", "make_otp_partitions", "print_otp_partitions")
 
 package(default_visibility = ["//visibility:public"])
 
@@ -94,4 +94,11 @@ make_keysets(
 make_otp_partitions(
     name = "rootkeyotps",
     otp_keyset_info = _ROT_OTP_KEYSETS,
+)
+
+# `bazel run ${OVERRIDE_ARGS} @provisioning_exts//open/keys/root/nuvoton_ot00:print_rootkeyotps`
+# on this target to print the root key OTP partitions for auditing, testing or debugging purposes.
+print_otp_partitions(
+    name = "print_rootkeyotps",
+    otp_partitions = ":rootkeyotps",
 )

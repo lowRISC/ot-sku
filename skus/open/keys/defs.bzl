@@ -75,7 +75,11 @@ def _otp_json_rot_keys_from_keyset_info_impl(ctx):
         arguments = [gen_otp_rot_auth_json_args],
         executable = tc.tools.gen_otp_rot_auth_json,
     )
-    return [DefaultInfo(files = depset([output_file]))]
+    return [
+        DefaultInfo(files = depset([output_file])),
+        # Output the (internal) partitions JSON for printing it for test & debug purposes
+        OutputGroupInfo(partitions_json = depset([partitions_json_file])),
+    ]
 
 _otp_json_rot_keys_from_keyset_info = rule(
     implementation = _otp_json_rot_keys_from_keyset_info_impl,
@@ -130,6 +134,33 @@ def make_otp_partitions(name, otp_keyset_info):
         entries = json.encode(entries),
         keys = keys,
     )
+
+def _print_otp_partitions_impl(ctx):
+    files = ctx.attr.otp_partitions[OutputGroupInfo].partitions_json.to_list()
+    json_file = files[0]
+
+    # Note - blank echo adds a newline to the output since the generated JSON doesn't have one
+    executable = ctx.actions.declare_file(ctx.label.name + ".sh")
+    ctx.actions.write(executable, """#!/bin/sh
+cat "{}"
+echo
+""".format(json_file.short_path), is_executable = True)
+
+    return [DefaultInfo(executable = executable, runfiles = ctx.runfiles(files = [json_file]))]
+
+# Print OTP Partitions, for test & debugging checks of the public key value as hex string
+print_otp_partitions = rule(
+    implementation = _print_otp_partitions_impl,
+    doc = "Print the generated JSON partitions to stdout via bazel run",
+    attrs = {
+        "otp_partitions": attr.label(
+            doc = "Target which was created by make_otp_partitions()",
+            mandatory = True,
+            providers = [OutputGroupInfo],
+        ),
+    },
+    executable = True,
+)
 
 def make_keysets(name, keyset_config_dict):
     for keyname, key_cfg in keyset_config_dict.items():
