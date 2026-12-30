@@ -12,6 +12,7 @@ load(
     "otp_image",
     "otp_image_consts",
 )
+load("@rules_cc//cc:cc_library.bzl", "cc_library")
 
 # The `LC_MISSION_STATES` object contains the set of mission mode life cycle
 # states.
@@ -27,7 +28,7 @@ def otp_c_lib_and_personalized_images(name, image_seed, sw_overlays):
         src = image_seed,
         overlays = sw_overlays,
     )
-    native.cc_library(
+    cc_library(
         name = "{}_otp_consts".format(name),
         srcs = [":{}_otp_consts_c_file".format(name)],
         deps = [

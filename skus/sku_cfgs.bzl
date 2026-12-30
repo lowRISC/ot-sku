@@ -22,7 +22,6 @@ OTP_CFGS = {
     ),
 }
 
-
 # TODO: Migrate these SKUs to the `ROM_EXT` and certificate libraries for DICE ML-DSA.
 STANDARD_SKUS = {
     # See documentation in standard_sku, a dictionary with the following keys:
@@ -96,7 +95,6 @@ STANDARD_SKUS = {
         "has_binaries": False,
     },
 }
-
 
 EXT_EXEC_ENV_SILICON_ROM_EXT = {
     #    "@provisioning_exts//shared/exec_env:silicon_owner_gb_rom_ext": None,

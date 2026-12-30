@@ -13,6 +13,7 @@ load(
 )
 load("@provisioning_exts//:cfg.bzl", "EXT_EARLGREY_SKUS")
 load("@provisioning_exts//:downstream.bzl", "DOWNSTREAM")
+load("@rules_cc//cc:cc_library.bzl", "cc_library")
 load("@rules_pkg//pkg:tar.bzl", "pkg_tar")
 load("//:cfg.bzl", "STANDARD_SKUS")
 

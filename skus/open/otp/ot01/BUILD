@@ -23,13 +23,12 @@ load(
     "otp_per_class_lists",
 )
 load(
-    "@provisioning_exts//shared/otp:common.bzl",
-    "otp_c_lib_and_personalized_images",
-)
-
-load(
     "@provisioning_exts//:cfg.bzl",
     "OTP_KEYS_CFGS",
+)
+load(
+    "@provisioning_exts//shared/otp:common.bzl",
+    "otp_c_lib_and_personalized_images",
 )
 
 package(default_visibility = ["//visibility:public"])
