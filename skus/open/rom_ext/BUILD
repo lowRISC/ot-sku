@@ -9,6 +9,7 @@ load("@lowrisc_opentitan//rules:signing.bzl", "offline_presigning_artifacts", "o
 load("@lowrisc_opentitan//rules/opentitan:defs.bzl", "opentitan_binary")
 load(
     "@lowrisc_opentitan//sw/device/silicon_creator/rom_ext:defs.bzl",
+    "ROM_EXT_VARIATIONS",
     "ROM_EXT_VERSION",
 )
 load("@rules_pkg//pkg:tar.bzl", "pkg_tar")
@@ -23,8 +24,11 @@ SKU = "ot01"
 manifest(d = {
     "name": "manifest_open",
     "identifier": hex(CONST.ROM_EXT),
+    # Only regenerate DICE certs when explicitly requested by the ownersw.
+    "on_demand_dice": hex(CONST.HARDENED_TRUE),
+    "dice_cert_storage_mode": hex(CONST.DICE.MLDSA_ON_FLASH),
     "version_major": ROM_EXT_VERSION.MAJOR,
-    "version_minor": ROM_EXT_VERSION.MINOR,
+    "version_minor": ROM_EXT_VERSION.MINOR_88K,
     "security_version": DOWNSTREAM.SECURITY_VERSION,
     "secver_write": "true",
     "visibility": ["//visibility:public"],
@@ -45,7 +49,7 @@ ROM_EXT_BAZEL_FEATURES = [
 #   --//hw/bitstream/universal:otp=@provisioning_exts//open/otp/ot01:otp_img_prod_manuf_personalized
 
 opentitan_binary(
-    name = "rom_ext_dice_x509_fake_slot_virtual",
+    name = "rom_ext_dice_mldsa_fake_slot_virtual",
     ecdsa_key = select({
         "@lowrisc_opentitan//signing:test_keys": {"@lowrisc_opentitan//sw/device/silicon_creator/rom/keys/fake/ecdsa:ecdsa_keyset": "prod_key_0"},
         "//conditions:default": EXT_EARLGREY_SKUS[SKU]["ecdsa_key"],
@@ -60,10 +64,11 @@ opentitan_binary(
     # In order to prevent the linker from prematurely discarding symbols, we
     # need to give the CRT library last.
     linkopts = [
-        "$(location @lowrisc_opentitan//sw/device/silicon_creator/rom_ext:rom_ext_dice_x509)",
+        "$(location @lowrisc_opentitan//sw/device/silicon_creator/rom_ext:rom_ext_dice_mldsa)",
         "$(location @lowrisc_opentitan//sw/device/lib/crt)",
     ],
     manifest = ":manifest_open",
+    slot_spec = ROM_EXT_VARIATIONS["dice_mldsa"].slot_spec,
     spx_key = select({
         "@lowrisc_opentitan//signing:test_keys": {"@lowrisc_opentitan//sw/device/silicon_creator/rom/keys/fake/slh_dsa:slh_dsa_keyset": "prod_key_0"},
         "//conditions:default": EXT_EARLGREY_SKUS[SKU]["spx_key"],
@@ -77,13 +82,13 @@ opentitan_binary(
         "@lowrisc_opentitan//sw/device/silicon_creator/lib:manifest_def",
         "@lowrisc_opentitan//sw/device/silicon_creator/lib/ownership:isfb_null",
         "@lowrisc_opentitan//sw/device/silicon_creator/lib/rescue:rescue_usbdfu",
-        "@lowrisc_opentitan//sw/device/silicon_creator/rom_ext:rom_ext_dice_x509",
-        "@lowrisc_opentitan//sw/device/silicon_creator/rom_ext/imm_section:main_section_dice_x509_slot_virtual",
+        "@lowrisc_opentitan//sw/device/silicon_creator/rom_ext:rom_ext_dice_mldsa",
+        "@lowrisc_opentitan//sw/device/silicon_creator/rom_ext/imm_section:main_section_dice_mldsa_slot_virtual",
     ],
 )
 
 opentitan_binary(
-    name = "rom_ext_dice_x509_prod_slot_virtual",
+    name = "rom_ext_dice_mldsa_prod_slot_virtual",
     exec_env = [
         "@lowrisc_opentitan//hw/top_earlgrey:silicon_creator",
         "@lowrisc_opentitan//hw/top_earlgrey:fpga_cw310",
@@ -92,9 +97,10 @@ opentitan_binary(
     extra_bazel_features = ROM_EXT_BAZEL_FEATURES,
     linker_script = "@lowrisc_opentitan//sw/device/silicon_creator/rom_ext:ld_slot_virtual",
     linkopts = [
-        "$(location @lowrisc_opentitan//sw/device/silicon_creator/rom_ext:rom_ext_dice_x509)",
+        "$(location @lowrisc_opentitan//sw/device/silicon_creator/rom_ext:rom_ext_dice_mldsa)",
         "$(location @lowrisc_opentitan//sw/device/lib/crt)",
     ],
+    slot_spec = ROM_EXT_VARIATIONS["dice_mldsa"].slot_spec,
     deps = [
         # The owner C library is excluded from the real ROM_EXT,
         # as chips maintain their ownership configuration in flash.
@@ -102,15 +108,15 @@ opentitan_binary(
         "@lowrisc_opentitan//sw/device/silicon_creator/lib:manifest_def",
         "@lowrisc_opentitan//sw/device/silicon_creator/lib/ownership:isfb_null",
         "@lowrisc_opentitan//sw/device/silicon_creator/lib/rescue:rescue_usbdfu",
-        "@lowrisc_opentitan//sw/device/silicon_creator/rom_ext:rom_ext_dice_x509",
-        "@lowrisc_opentitan//sw/device/silicon_creator/rom_ext/imm_section:main_section_dice_x509_slot_virtual",
+        "@lowrisc_opentitan//sw/device/silicon_creator/rom_ext:rom_ext_dice_mldsa",
+        "@lowrisc_opentitan//sw/device/silicon_creator/rom_ext/imm_section:main_section_dice_mldsa_slot_virtual",
     ],
 )
 
 offline_presigning_artifacts(
     name = "rom_ext",
     testonly = True,
-    srcs = [":rom_ext_dice_x509_prod_slot_virtual"],
+    srcs = [":rom_ext_dice_mldsa_prod_slot_virtual"],
     ecdsa_key = EXT_EARLGREY_SKUS[SKU]["ecdsa_key"],
     manifest = ":manifest_open",
     spx_key = EXT_EARLGREY_SKUS[SKU]["spx_key"],

@@ -7,7 +7,6 @@ EXT_EARLGREY_OTP_CFGS = {
     "oe01": "@provisioning_exts//open/otp/ot01_emulation:otp_consts",
 }
 
-# TODO: Migrate these SKUs to the `ROM_EXT` and certificate libraries for DICE ML-DSA.
 EXT_EARLGREY_SKUS = {
     ############################################################################
     # Emulation SKUs
@@ -15,12 +14,12 @@ EXT_EARLGREY_SKUS = {
     "ot01_emulation": {
         "otp": "oe01",
         "ca_data": "@lowrisc_opentitan//sw/device/silicon_creator/manuf/keys/fake:ca_data",
-        "dice_format": "x509",
+        "dice_format": "mldsa",
         "host_ext_libs": ["@provisioning_exts//open:ft_ext_lib"],
-        "device_ext_libs": ["@provisioning_exts//open:personalize_fw_ext"],
+        "device_ext_libs": ["@lowrisc_opentitan//sw/device/silicon_creator/manuf/default:default_dice_mldsa_perso_fw_ext"],
         "ownership_libs": ["@lowrisc_opentitan//sw/device/silicon_creator/lib/ownership:test_owner"],
-        "rom_ext": "@lowrisc_opentitan//sw/device/silicon_creator/rom_ext:rom_ext_dice_x509_slot_virtual",
-        "owner_fw": "@lowrisc_opentitan//sw/device/silicon_owner/bare_metal:bare_metal_slot_b",
+        "rom_ext": "@provisioning_exts//open/rom_ext:rom_ext_dice_mldsa_fake_slot_virtual",
+        "owner_fw": "@lowrisc_opentitan//sw/device/silicon_owner/bare_metal:bare_metal_slot_mldsa_virtual",
         "ecdsa_key": {"@lowrisc_opentitan//sw/device/silicon_creator/lib/ownership/keys/fake:ecdsa_keyset": "app_prod_0"},
         "spx_key": {"@lowrisc_opentitan//sw/device/silicon_creator/lib/ownership/keys/fake:slh_dsa_keyset": "app_prod_0"},
         "signature_prefix": None,
@@ -36,12 +35,14 @@ EXT_EARLGREY_SKUS = {
         # TODO: use a fake CA within `ot-sku` so that CI can catch a mismatch between the
         # UDS template and CA subject once these are changed from the upstream values.
         "ca_data": "@lowrisc_opentitan//sw/device/silicon_creator/manuf/keys/fake:ca_data",
-        "dice_format": "x509",
+        "dice_format": "mldsa",
         "uds_template": "@provisioning_exts//open/cert:uds_ot01.hjson",
         "host_ext_libs": ["@provisioning_exts//open:ft_ext_lib"],
-        "device_ext_libs": ["@provisioning_exts//open:personalize_fw_ext"],
+        "device_ext_libs": ["@lowrisc_opentitan//sw/device/silicon_creator/manuf/default:default_dice_mldsa_perso_fw_ext"],
         "ownership_libs": ["@provisioning_exts//open/rom_ext:owner"],
-        "rom_ext": "@provisioning_exts//open/binaries/rom_ext:rom_ext_dice_x509_prod",
+        # TODO: When signed `ot01` ML-DSA ROM_EXT release binaries are available, switch to
+        # `@provisioning_exts//open/binaries/rom_ext:rom_ext_dice_mldsa_prod`.
+        "rom_ext": "@provisioning_exts//open/rom_ext:rom_ext_dice_mldsa_fake_slot_virtual",
         "owner_fw": None,
         "ecdsa_key": {"@provisioning_exts//open/keys/root:keyset": "ot00-earlgrey-a2-root-ecdsa-prod-0"},
         "spx_key": {"@provisioning_exts//open/keys/root:spxset": "ot00-earlgrey-a2-root-slhdsa-prod-0"},
@@ -56,12 +57,14 @@ EXT_EARLGREY_SKUS = {
     "ot01": {
         "otp": "ot01",
         "ca_data": "@provisioning_exts//open/keys/ca:ca_data",
-        "dice_format": "x509",
+        "dice_format": "mldsa",
         "uds_template": "@provisioning_exts//open/cert:uds_ot01.hjson",
         "host_ext_libs": ["@provisioning_exts//open:ft_ext_lib"],
-        "device_ext_libs": ["@provisioning_exts//open:personalize_fw_ext"],
+        "device_ext_libs": ["@lowrisc_opentitan//sw/device/silicon_creator/manuf/default:default_dice_mldsa_perso_fw_ext"],
         "ownership_libs": ["@provisioning_exts//open/rom_ext:owner"],
-        "rom_ext": "@provisioning_exts//open/binaries/rom_ext:rom_ext_dice_x509_prod",
+        # TODO: When signed `ot01` ML-DSA ROM_EXT release binaries are available, switch to
+        # `@provisioning_exts//open/binaries/rom_ext:rom_ext_dice_mldsa_prod`.
+        "rom_ext": "@provisioning_exts//open/rom_ext:rom_ext_dice_mldsa_fake_slot_virtual",
         "owner_fw": None,
         "ecdsa_key": {"@provisioning_exts//open/keys/root:keyset": "ot00-earlgrey-a2-root-ecdsa-prod-0"},
         "spx_key": {"@provisioning_exts//open/keys/root:spxset": "ot00-earlgrey-a2-root-slhdsa-prod-0"},
