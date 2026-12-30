@@ -13,6 +13,7 @@ load(
 )
 load("@provisioning_exts//:cfg.bzl", "EXT_EARLGREY_SKUS")
 load("@provisioning_exts//:downstream.bzl", "DOWNSTREAM")
+load("@provisioning_exts//open/keys/owner:owners_cfg.bzl", "OWNER_KEYS")
 load("@rules_cc//cc:cc_library.bzl", "cc_library")
 load("@rules_pkg//pkg:tar.bzl", "pkg_tar")
 load("//:cfg.bzl", "STANDARD_SKUS")
@@ -36,6 +37,9 @@ ROM_EXT_BAZEL_FEATURES = [
 ]
 
 # FIXME: is this target really useful? It's not used in any other place
+# NOTE: This target now created for every SKU, ALL of them are now marked testonly = True
+# as this is for testing purposes. Each SKU will use the defined owner as per EXT_EARLGREY_SKUS
+# (as "Fake_Keys_xxx" already are marked), non-test SKUs will use true owner keys.
 # To test that the prod-signed GB ROM_EXT boots on the FPGA, you need a bitstream
 # with the gb keys pre-programmed into OTP.
 # You can manually create such a bitstream (from the OpenTitan repo):
@@ -47,6 +51,7 @@ ROM_EXT_BAZEL_FEATURES = [
 [
     opentitan_binary(
         name = "rom_ext_dice_x509_fake_slot_virtual_{}".format(sku),
+        testonly = True,  # See note above - all targets marked testonly
         ecdsa_key = select({
             "@lowrisc_opentitan//signing:test_keys": {"@lowrisc_opentitan//sw/device/silicon_creator/rom/keys/fake/ecdsa:ecdsa_keyset": "prod_key_0"},
             "//conditions:default": EXT_EARLGREY_SKUS[sku]["ecdsa_key"],
@@ -69,18 +74,16 @@ ROM_EXT_BAZEL_FEATURES = [
             "@lowrisc_opentitan//signing:test_keys": {"@lowrisc_opentitan//sw/device/silicon_creator/rom/keys/fake/slh_dsa:slh_dsa_keyset": "prod_key_0"},
             "//conditions:default": EXT_EARLGREY_SKUS[sku]["spx_key"],
         }),
+        # Include the SKU's ownership libraries for FPGA testing, where
+        # ownership information does not persist across bitstream reloads.
         deps = [
-            # The owner C library is included only in the "fake" ROM_EXT,
-            # as it is typically used to test FPGA flows and the FPGA doesn't
-            # retain ownership information atis bitstream reloads.
-            ":owner",
             "@lowrisc_opentitan//sw/device/lib/crt",
             "@lowrisc_opentitan//sw/device/silicon_creator/lib:manifest_def",
             "@lowrisc_opentitan//sw/device/silicon_creator/lib/ownership:isfb_null",
             "@lowrisc_opentitan//sw/device/silicon_creator/lib/rescue:rescue_usbdfu",
             "@lowrisc_opentitan//sw/device/silicon_creator/rom_ext:rom_ext_dice_x509",
             "@lowrisc_opentitan//sw/device/silicon_creator/rom_ext/imm_section:main_section_dice_x509_slot_virtual",
-        ],
+        ] + EXT_EARLGREY_SKUS[sku].get("ownership_libs", []),  # Add ownership library as defined for the SKU
     )
     for sku in STANDARD_SKUS.keys()
 ]
@@ -188,39 +191,46 @@ ROM_EXT_BAZEL_FEATURES = [
     for sku in STANDARD_SKUS.keys()
 ]
 
-# FIXME: This target references a single set of owner keys but we
-# may have more than one set. Need to find a way to specify a particular set of keys
-# from a top level config, similar to what is done for root keys.
-owner_block_binary(
-    name = "owner_config_bin",
-    src = "owner.json5",
-    keys = [
-        "//open/keys/owner:all_keys",
-    ],
-    relative_to = "//:BUILD.bazel",
-)
+# Create an owner library for every set of owner keys
+# (ref @provisioning_exts//open/keys/owner/)
 
-bin2c(
-    name = "owner_config",
-    src = ":owner_config_bin",
-    var_name = "open_owner",
-)
+[
+    owner_block_binary(
+        name = "owner_config_bin_{}".format(name),
+        src = cfg["owner_json"],
+        keys = [cfg["all_keys"]],
+        relative_to = "//:BUILD.bazel",
+    )
+    for (name, cfg) in OWNER_KEYS.items()
+]
 
-cc_library(
-    name = "owner",
-    srcs = [
-        "owner.c",
-        ":owner_config",
-    ],
-    deps = [
-        "@lowrisc_opentitan//sw/device/silicon_creator/lib:boot_data",
-        "@lowrisc_opentitan//sw/device/silicon_creator/lib/drivers:flash_ctrl",
-        "@lowrisc_opentitan//sw/device/silicon_creator/lib/ownership",
-        "@lowrisc_opentitan//sw/device/silicon_creator/lib/ownership:datatypes",
-        "@lowrisc_opentitan//sw/device/silicon_creator/lib/ownership:owner_block",
-    ],
-    alwayslink = True,
-)
+[
+    bin2c(
+        name = "owner_config_{}".format(name),
+        src = ":owner_config_bin_{}".format(name),
+        var_name = "open_owner",
+    )
+    for name in OWNER_KEYS.keys()
+]
+
+[
+    cc_library(
+        name = "owner_{}".format(name),
+        srcs = [
+            "owner.c",
+            ":owner_config_{}".format(name),
+        ],
+        deps = [
+            "@lowrisc_opentitan//sw/device/silicon_creator/lib:boot_data",
+            "@lowrisc_opentitan//sw/device/silicon_creator/lib/drivers:flash_ctrl",
+            "@lowrisc_opentitan//sw/device/silicon_creator/lib/ownership",
+            "@lowrisc_opentitan//sw/device/silicon_creator/lib/ownership:datatypes",
+            "@lowrisc_opentitan//sw/device/silicon_creator/lib/ownership:owner_block",
+        ],
+        alwayslink = True,
+    )
+    for name in OWNER_KEYS.keys()
+]
 
 [
     pkg_tar(
