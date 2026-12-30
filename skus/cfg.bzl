@@ -40,7 +40,7 @@ def standard_sku(name, cfg):
         A dictionary of three(*) SKUs:
 
         - <name>:
-          The SKU as described in `cfg["sku"]`, see
+          The SKU as described in `cfg["sku"]`, see ./doc/skus.md in this repository and
           https://github.com/lowRISC/opentitan/blob/earlgrey_1.0.0/sw/device/silicon_creator/manuf/extensions/repo/cfg.bzl
           It applies on top of the default SKU configuration which uses the scrambling and perso binaries defines in
           //open/binaries/perso, and it has `offline` set to True by default.
