@@ -2,109 +2,62 @@
 # Licensed under the Apache License, Version 2.0, see LICENSE for details.
 # SPDX-License-Identifier: Apache-2.0
 
+""" Defines the actual set of configs from the user-maintained sku_cfgs.bzl.
+    Note that we need to re-export some symbols because the codebase expects to find
+    them in this file.
+"""
+
 load("//:defs.bzl", "check_skus_rule", "print_json_test", "print_line")
+load(
+    "//:sku_cfgs.bzl",
+    "OTP_CFGS",
+    _EXT_EXEC_ENV_SILICON_ROM_EXT = "EXT_EXEC_ENV_SILICON_ROM_EXT",
+    _STANDARD_SKUS = "STANDARD_SKUS",
+)
+
+# Re-export these because upstream OpenTitan and various BUILD files load these from cfg.bzl.
+EXT_EXEC_ENV_SILICON_ROM_EXT = _EXT_EXEC_ENV_SILICON_ROM_EXT
+STANDARD_SKUS = _STANDARD_SKUS
 
 EXT_EARLGREY_OTP_CFGS = {
-    "ot01": "@provisioning_exts//open/otp/ot01:ot01_otp_consts",
-    "oe01": "@provisioning_exts//open/otp/ot01:ot01_emulation_otp_consts",
+    name: config[0]
+    for name, config in OTP_CFGS.items()
 }
 
-# TODO: Migrate these SKUs to the `ROM_EXT` and certificate libraries for DICE ML-DSA.
-STANDARD_SKUS = {
-    # See documentation in standard_sku, a dictionary with the following keys:
-    # - sku: SKU configuration
-    # - staging_sku: overlay to apply on top of the SKU configuration to obtain the staging SKU configuration.
-    #   This overlay applies on top of the default staging overlay computed in `standard_sku`.
-    # - emulation_sku: overlay to apply to the staging SKU configuration to obtain the emulation SKU configuration.
-    #   This overlay applies on top of the default emulation overlay computed in `standard_sku`.
-    # - cfg: attributes of `sku_cfg`, as documented in
-    #   https://github.com/lowRISC/opentitan/blob/earlgrey_1.0.0/rules/sku.bzl
-    # - has_binaries: set to False if the sku does not yet have binaries in `extension.bzl`'s `_ARCHIVES`
-    "ot01": {
-        "sku": {
-            "otp": "ot01",
-            "ca_data": "@provisioning_exts//open/keys/ca:ca_data_nuvoton_ot00",
-            "dice_format": "x509",
-            "uds_template": "@provisioning_exts//open/cert:uds_ot01.hjson",
-            "host_ext_libs": ["@provisioning_exts//open:ft_ext_lib"],
-            "device_ext_libs": ["@provisioning_exts//open:personalize_fw_ext"],
-            "ownership_libs": ["@provisioning_exts//open/rom_ext:owner"],
-            "rom_ext": "@provisioning_exts//open/binaries/rom_ext:rom_ext_dice_x509_prod",
-            "owner_fw": None,
-            "ecdsa_key": {"@provisioning_exts//open/keys/root/nuvoton_ot00:rootkeysets_ECDSA": "ot00-earlgrey-a2-root-ecdsa-prod-0"},
-            "spx_key": {"@provisioning_exts//open/keys/root/nuvoton_ot00:rootkeysets_SPX": "ot00-earlgrey-a2-root-slhdsa-prod-0"},
-            "orchestrator_cfg": "@provisioning_exts//open/orchestrator:ot01",
-        },
-        "staging_sku": {
-            # Use this to override the staging SKU configuration.
-        },
-        "emulation_sku": {
-            "otp": "oe01",
-        },
-        "cfg": {
-            "dice_ca": "@provisioning_exts//open/orchestrator:dice_ca_nuvoton_ot00",
-            "product": "earlgrey_a2",
-            "si_creator": "nuvoton",
-            "package": "npcr13",
-            "token_encrypt_key": "@lowrisc_opentitan//sw/device/silicon_creator/manuf/keys/sival:rma_unlock_enc_rsa3072.pub.der",
-        },
-        "has_binaries": False,
-    },
-    # This SKU is for testing purpose only, notably in CI. It uses a set of fake keys stored in a in SoftHSM database.
-    "fake_do_not_use": {
-        "sku": {
-            # FIXME We need to create an emulation OTP configuration which is independent of ot01 and stable for testing.
-            "otp": "oe01",
-            "ca_data": "@lowrisc_opentitan//sw/device/silicon_creator/manuf/keys/fake:ca_data",
-            "dice_format": "x509",
-            "host_ext_libs": ["@lowrisc_opentitan//sw/host/provisioning/ft_ext_lib:default_ft_ext_lib"],
-            "device_ext_libs": ["@lowrisc_opentitan//sw/device/silicon_creator/manuf/default:default_perso_fw_ext"],
-            "ownership_libs": ["//sw/device/silicon_creator/lib/ownership:test_owner"],
-            "rom_ext": "@lowrisc_opentitan//sw/device/silicon_creator/rom_ext:rom_ext_dice_x509_slot_virtual",
-            "owner_fw": "@lowrisc_opentitan//sw/device/silicon_owner/bare_metal:bare_metal_slot_b",
-            "ecdsa_key": {"@provisioning_exts//open/keys/root/nuvoton_ot00:rootkeysets_ECDSA": "ot00-earlgrey-a2-root-ecdsa-prod-0"},
-            "spx_key": {"@provisioning_exts//open/keys/root/nuvoton_ot00:rootkeysets_SPX": "ot00-earlgrey-a2-root-slhdsa-prod-0"},
-            # FIXME We need to create an emulation OTP configuration which is independent of ot01 and stable for testing.
-            "orchestrator_cfg": "@provisioning_exts//open/orchestrator:ot01_emulation",
-        },
-        "emulation_sku": {
-            "otp": "oe01",
-        },
-        "cfg": {
-            # FIXME use dedicated CA
-            "dice_ca": "@provisioning_exts//open/orchestrator:dice_ca_nuvoton_ot00",
-            "product": "fake",
-            "si_creator": "fake",
-            "package": "fake",
-            # FIXME what to use here?
-            "token_encrypt_key": "@lowrisc_opentitan//sw/device/silicon_creator/manuf/keys/sival:rma_unlock_enc_rsa3072.pub.der",
-        },
-        "has_binaries": False,
-    },
+OTP_KEYS_CFGS = {
+    name: config[1]
+    for name, config in OTP_CFGS.items()
 }
 
 def standard_sku(name, cfg):
-    """
-    Return a dictionary of three(*) SKUs:
-    - <name>:
-      The SKU as described in `cfg["sku"]`, see
-      https://github.com/lowRISC/opentitan/blob/earlgrey_1.0.0/sw/device/silicon_creator/manuf/extensions/repo/cfg.bzl
-      It applies on top of the default SKU configuration which uses the scrambling and perso binaries defines in
-      //open/binaries/perso, and it has `offline` set to True by default.
+    """Creates three dictionaries of SKU Information.
 
-    - <name>_staging:
-       The staging SKU configuration is derived from the SKU configuration on which a default overlay is applied and finally
-       `cfg["staging_sku"]`. The default overlay uses a fake CA and the staging orchestrator configuration defined automatically
-       in //open/orchestrator. By default, it sets `offline` to False.
+    Args:
+        name: Name of the SKU
+        cfg: config from STANDARD_SKUs for the SKU
 
-    - <name>_emulation:
-       The emulation SKU configuration is derived from the staging SKU configuration on which a default overlay is applied and finally
-       `cfg["emulation_sku"]`. The default overlay uses a set of fake keys and a bare metal owner firmware, as well as the orchestrator
-       configuration defined automatically in //open/orchestrator.
+    Returns:
+        A dictionary of three(*) SKUs:
 
-    (*) If `has_binaries` is set to False in `cfg`, then both the staging and emulation SKU will be removed, and only the emulation SKU will be
-    returned. This setting should be used when creating a new SKU which does not yet have signed binaries declared in `_ARCHIVES`
-    in `extension.bzl`.
+        - <name>:
+          The SKU as described in `cfg["sku"]`, see
+          https://github.com/lowRISC/opentitan/blob/earlgrey_1.0.0/sw/device/silicon_creator/manuf/extensions/repo/cfg.bzl
+          It applies on top of the default SKU configuration which uses the scrambling and perso binaries defines in
+          //open/binaries/perso, and it has `offline` set to True by default.
+
+        - <name>_staging:
+           The staging SKU configuration is derived from the SKU configuration on which a default overlay is applied and finally
+           `cfg["staging_sku"]`. The default overlay uses a fake CA and the staging orchestrator configuration defined automatically
+           in //open/orchestrator. By default, it sets `offline` to False.
+
+        - <name>_emulation:
+           The emulation SKU configuration is derived from the staging SKU configuration on which a default overlay is applied and finally
+           `cfg["emulation_sku"]`. The default overlay uses a set of fake keys and a bare metal owner firmware, as well as the orchestrator
+           configuration defined automatically in //open/orchestrator.
+
+        (*) NOTE: If `has_binaries` is set to False in `cfg`, then both the staging and emulation SKU will be removed, and only the emulation SKU will be
+        returned. This setting should be used when creating a new SKU which does not yet have signed binaries declared in `_ARCHIVES`
+        in `extension.bzl`.
     """
 
     # Unless overriden by the sku configuration, we use the scrambling and perso binaries set up automatically.
@@ -152,10 +105,6 @@ EXT_EARLGREY_SKUS = {
     sku_name: config
     for (sku, std_cfg) in STANDARD_SKUS.items()
     for (sku_name, config) in standard_sku(sku, std_cfg).items()
-}
-
-EXT_EXEC_ENV_SILICON_ROM_EXT = {
-    #    "@provisioning_exts//shared/exec_env:silicon_owner_gb_rom_ext": None,
 }
 
 def _validate_skus_otp(skus, otps):
