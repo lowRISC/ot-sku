@@ -48,12 +48,13 @@ def standard_sku(name, cfg):
         - <name>_staging:
            The staging SKU configuration is derived from the SKU configuration on which a default overlay is applied and finally
            `cfg["staging_sku"]`. The default overlay uses a fake CA and the staging orchestrator configuration defined automatically
-           in //open/orchestrator. By default, it sets `offline` to False.
+           in //open/orchestrator. By default, it sets `offline` to False.  Currently the uds_template uses the same one as the main SKU.
 
         - <name>_emulation:
            The emulation SKU configuration is derived from the staging SKU configuration on which a default overlay is applied and finally
            `cfg["emulation_sku"]`. The default overlay uses a set of fake keys and a bare metal owner firmware, as well as the orchestrator
-           configuration defined automatically in //open/orchestrator.
+           configuration defined automatically in //open/orchestrator.  By default, it sets 'offline' to False and does not define a uds_template.
+           This forces use of the default upstream opentitan uds_template.
 
         (*) NOTE: If `has_binaries` is set to False in `cfg`, then both the staging and emulation SKU will be removed, and only the emulation SKU will be
         returned. This setting should be used when creating a new SKU which does not yet have signed binaries declared in `_ARCHIVES`
@@ -64,7 +65,7 @@ def standard_sku(name, cfg):
     has_binaries = cfg.get("has_binaries", True)
 
     config = {
-        "offline": False,
+        "offline": True,
         "signature_prefix": "@provisioning_exts//open/signatures/perso",
     }
     if has_binaries:
@@ -93,7 +94,14 @@ def standard_sku(name, cfg):
         "offline": False,
         "scrambling_bin": None,
         "perso_bin": None,
-    } | cfg.get("emulation_sku", {})
+    }
+
+    # Emulation cfgs by default should not define a UDS cert template so it will fall back
+    # to upstream opentitan default. Note the key must be missing from the dict not set to `None`.
+    # Remove any uds_template key but still allow it to be explicitly set for an emulation SKU
+    # defined in STANDARD_SKUS.
+    emulation_cfg.pop("uds_template", None)
+    emulation_cfg |= cfg.get("emulation_sku", {})
 
     return {
         name: config,
