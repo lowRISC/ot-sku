@@ -23,6 +23,10 @@ load(
     "otp_per_class_lists",
 )
 load(
+    "@provisioning_exts//:cfg.bzl",
+    "OTP_KEYS_CFGS",
+)
+load(
     "@provisioning_exts//shared/otp:common.bzl",
     "otp_c_lib_and_personalized_images",
 )
@@ -266,11 +270,23 @@ otp_json(
 )
 
 otp_c_lib_and_personalized_images(
+    name = "ot01",
     image_seed = ":otp_json_image_seed",
     sw_overlays = [
         ":otp_json_creator_sw_cfg",
         ":otp_json_owner_sw_cfg",
         ":alert_digest_cfg",
-        "@provisioning_exts//open/keys/root:root_keys",
+        OTP_KEYS_CFGS["ot01"],
+    ],
+)
+
+otp_c_lib_and_personalized_images(
+    name = "ot01_emulation",
+    image_seed = ":otp_json_image_seed",
+    sw_overlays = [
+        ":otp_json_creator_sw_cfg",
+        ":otp_json_owner_sw_cfg",
+        ":alert_digest_cfg",
+        OTP_KEYS_CFGS["oe01"],
     ],
 )

@@ -4,5 +4,14 @@
 
 package(default_visibility = ["//visibility:public"])
 
-# UDS certificate template for the `ot01` SKUs, set as their `uds_template`.
-exports_files(["uds_ot01.hjson"])
+# Support multiple possible UDS templates.
+# Add new templates here - must be named uds_*.hjson.
+# Reference in the `uds_template` field of your SKU definition.
+exports_files(
+    glob(
+        [
+            "uds_*.hjson",
+        ],
+        allow_empty = True,
+    ),
+)

@@ -29,3 +29,8 @@ python.toolchain(
 use_repo(python, "pythons_hub")
 
 register_toolchains("@pythons_hub//:all")
+
+# Expose @provisioning_exts for running bazel locally as well as from opentitan
+provisioning_exts_hook = use_repo_rule("//:hook.bzl", "hook")
+
+provisioning_exts_hook(name = "provisioning_exts")

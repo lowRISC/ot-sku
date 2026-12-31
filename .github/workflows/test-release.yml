@@ -14,6 +14,9 @@ on:
         description: Name of the testing branch to run the flow on
         type: string
 
+env:
+  OT_SKU: fake_do_not_use
+
 jobs:
   e2e_release_test:
     name: Test release workflow
@@ -54,6 +57,7 @@ jobs:
             "/repos/${{ github.repository }}/actions/workflows/pre-sign-release.yml/dispatches" \
             -f "ref=refs/heads/$TESTING_BRANCH" \
             -f "inputs[release_tag]=$RELEASE_TAG" \
+            -f "inputs[sku]=fake_do_not_use" \
             -f "inputs[create_branch]=$CREATE_BRANCH" >> $GITHUB_OUTPUT
           echo "" >> $GITHUB_OUTPUT
           echo "EOF" >> $GITHUB_OUTPUT
@@ -92,9 +96,9 @@ jobs:
           gh release download -R "$GITHUB_REPO" "$PRESIGN_RELEASE_TAG"
           # And extract them.
           mkdir presign_perso
-          tar -xf presign_perso.tar.xz -C presign_perso
+          tar -xf "presign_perso_${OT_SKU}.tar.xz" -C presign_perso
           mkdir presign_rom_ext
-          tar -xf presign_rom_ext.tar.xz -C presign_rom_ext
+          tar -xf "presign_rom_ext_${OT_SKU}.tar.xz" -C presign_rom_ext
 
       - name: Display pre-sign release link
         env:
@@ -125,8 +129,6 @@ jobs:
 
       # Currently, the fake private keys used for signing are stored in an softHSM database in the ot-sku repository.
       - name: Sign artifacts
-        env:
-          OT_SKU: ot01
         run: |
           export HSMTOOL="$PWD/devbundle/hsmtool/hsmtool"
           export HSMTOOL_MODULE="$PWD/devbundle/softhsm2/lib/softhsm/libsofthsm2.so"
@@ -141,10 +143,10 @@ jobs:
 
           # Sign the artifacts
           pushd presign_perso
-          $HSMTOOL exec provisioning_${OT_SKU}.json
+          "$HSMTOOL" exec "provisioning_${OT_SKU}.json"
           popd
           pushd presign_rom_ext
-          $HSMTOOL exec rom_ext.json
+          "$HSMTOOL" exec "rom_ext_${OT_SKU}.json"
           popd
 
           # Copy the signatures to the repository.
@@ -226,6 +228,8 @@ jobs:
 
       - name: Display post-sign release link
         env:
+          POSTSIGN_BRANCH: ${{ steps.setup.outputs.postsign_branch }}
           POSTSIGN_RELEASE_URL: ${{ fromJSON(steps.postsign-release.outputs.release_info).url }}
         run: |
           echo "Post-sign release: $POSTSIGN_RELEASE_URL" >> $GITHUB_STEP_SUMMARY
+          echo "Post-sign branch: https://github.com/$GITHUB_REPO/tree/$POSTSIGN_BRANCH" >> $GITHUB_STEP_SUMMARY

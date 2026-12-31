@@ -2,8 +2,8 @@
 # Licensed under the Apache License, Version 2.0, see LICENSE for details.
 # SPDX-License-Identifier: Apache-2.0
 
-load("@lowrisc_opentitan//rules/opentitan:cc.bzl", "exec_env_filegroup")
 load("@lowrisc_opentitan//rules:signing.bzl", "signature_test")
+load("@lowrisc_opentitan//rules/opentitan:cc.bzl", "exec_env_filegroup")
 
 package(default_visibility = ["//visibility:public"])
 

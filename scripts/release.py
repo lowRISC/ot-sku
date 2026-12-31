@@ -8,61 +8,26 @@ import ast
 import base64
 import json
 import re
-import subprocess
 import sys
 import tempfile
 from pathlib import Path
 from urllib.parse import (urlparse, unquote_plus, parse_qsl)
 
-
-def print_info(pargs, msg):
-    if pargs.gha_console:
-        print(f"::notice::{msg}")
-    else:
-        print(f"info: {msg}")
-
-
-def print_warning(pargs, msg):
-    if pargs.gha_console:
-        print(f"::warning::{msg}")
-    else:
-        print(f"warning: {msg}")
-
-
-def print_error(pargs, msg):
-    if pargs.gha_console:
-        print(f"::error::{msg}")
-    else:
-        print(f"error: {msg}")
-
-
-def print_debug(pargs, msg):
-    if not msg or pargs.verbose < 1:
-        return
-    print(f"debug: {msg}")
-
-
-def print_group(pargs, name, content):
-    if not content:
-        return
-    if pargs.gha_console:
-        print(f"::group::{name}")
-        print(content)
-        print("::endgroup::")
-    else:
-        print(f"==== {name} ====")
-        print(content)
-        print("===============")
-
-
-def parse_json(pargs, asset_msg, json_str):
-    try:
-        return json.loads(json_str)
-    except Exception as e:
-        print_error(pargs, f"cannot parse JSON of {asset_msg}")
-        print_group(pargs, "error", e)
-        print_group(pargs, "content info", json_str)
-        sys.exit(1)
+# Import functions which are common amongst several scripts
+# Flake8 linter moans if just import "*" so explicitly list them all...
+from common import (
+    parse_json,
+    print_debug,
+    print_error,
+    print_group,
+    print_warning,
+    push_commit,
+    run_gh_or_exit,
+    run_or_exit,
+    get_common_args,
+    get_file_content,
+    get_file_content_on_current_checkout
+)
 
 
 def check_assets_match(*, archive_dict, asset_info_dict):
@@ -93,8 +58,10 @@ def read_extension_bzl(pargs, extension_bzl):
     # Look for an assignment to '_ARCHIVES'
     archives_assign = None
     for stmt in extension_ast.body:
-        if (isinstance(stmt, ast.Assign) and len(stmt.targets) == 1 and
-                isinstance(stmt.targets[0], ast.Name) and stmt.targets[0].id == '_ARCHIVES'):  # noqa:E501
+        if (isinstance(stmt, ast.Assign) and
+            len(stmt.targets) == 1 and
+            isinstance(stmt.targets[0], ast.Name) and
+                stmt.targets[0].id == '_ARCHIVES'):
             archives_assign = stmt
     if not archives_assign:
         print_error(pargs, "could not find assignement to _ARCHIVES in extension.bzl")
@@ -123,7 +90,9 @@ def modify_extension_bzl(pargs, extension_bzl, archives):
 
     # Parse existing entries and then just overwrite the ones of interest.
     curr_archives, archives_assign = read_extension_bzl(pargs, extension_bzl)
-    archives = curr_archives | archives
+    archives = curr_archives | {
+        pargs.sku: archives
+    }
 
     # Use the AST info to remove the old assignment and create a new one.
     extension_bzl = extension_bzl.splitlines(True)
@@ -161,29 +130,6 @@ def modify_workflow_release(pargs, workflow_release, anchors):
     return ''.join(workflow_release)
 
 
-def run_or_exit(pargs, msg, *args, **kwargs):
-    kwargs["capture_output"] = True
-    print_debug(pargs, f"running: {args}")
-    res = subprocess.run(
-        *args,
-        **kwargs,
-    )
-    print_debug(pargs, f"return code is {res.returncode}")
-    print_debug(pargs, res.stderr.decode(errors='replace'))
-    if res.returncode != 0:
-        print_error(pargs, msg)
-        print_group(pargs, "stderr", res.stderr.decode(errors='replace'))
-        sys.exit(1)
-    return res.stdout
-
-
-def run_gh_or_exit(pargs, msg, cmd):
-    pre_cmd = [pargs.gh_bin]
-    if pargs.release_repo:
-        pre_cmd.extend(["-R", pargs.release_repo])
-    return run_or_exit(pargs, msg, pre_cmd + cmd, cwd=pargs.ot_sku_repo)
-
-
 def get_release_info(pargs, tag):
     # Get asset information so that we can update the archives in the extension.
     release_info = run_gh_or_exit(pargs, "cannot query release assets", [
@@ -213,40 +159,6 @@ def create_ref(pargs, msg_type, sha, ref):
 
 def create_branch(pargs, branch_sha, branch_name):
     create_ref(pargs, f"branch {branch_name}", branch_sha, f"refs/heads/{branch_name}")
-
-
-def get_file_content(pargs, ref, filename):
-    file_info = run_or_exit(
-        pargs,
-        f"cannot retrieve the content of {filename}",
-        [pargs.gh_bin, "api",
-         f"repos/{pargs.release_repo}/contents/{filename}?ref={ref}"],
-    ).decode('utf-8')
-    return parse_json(pargs, "file info", file_info)
-
-
-def get_file_content_on_current_checkout(pargs, filename):
-    return run_or_exit(
-        pargs,
-        f"cannot retrieve the content of {filename}",
-        ["git", "show", f"HEAD:{filename}"],
-        cwd=pargs.ot_sku_repo,
-    ).decode('utf-8').strip()
-
-
-def push_commit(pargs, branch_name, commit_msg, file_info, content):
-    filename = file_info["path"]
-    run_or_exit(
-        pargs,
-        f"cannot push commit to branch {branch_name} on github",
-        [pargs.gh_bin, "api", "--method", "PUT",
-         f"repos/{pargs.release_repo}/contents/{filename}",
-         "-f", f"message={commit_msg}",
-         "-f", f"branch={branch_name}",
-         "-f", "sha={}".format(file_info["sha"]),
-         "-f", b"content=" + base64.b64encode(content),
-         ],
-    )
 
 
 def create_pr(pargs, head, base, title, body):
@@ -287,6 +199,9 @@ def asset_name_match(candidate_name, asset_name_constraint):
 def get_release_asset_info(pargs, release_info, asset_names, allow_no_match=False):
     res = {}
     for (key, asset_name) in asset_names.items():
+        # Expand SKU in asset name.
+        name, allowed_exts = asset_name
+        asset_name = (name.format(sku=pargs.sku), allowed_exts)
         assets = [
             asset
             for asset in release_info["assets"]
@@ -360,21 +275,21 @@ ARCHIVES_EXTENSIONS = [
 
 ARTIFACTS = {
     "perso": {
-        "presign_label": "@provisioning_exts//open/perso:presign_perso",
-        "presign_name": ("presign_perso", ARCHIVES_EXTENSIONS),
+        "presign_label": "@provisioning_exts//open/perso:presign_perso_{sku}",
+        "presign_name": ("presign_perso_{sku}", ARCHIVES_EXTENSIONS),
         "presign_ext_repo": "presign_perso",
-        "sig_test_label": "@provisioning_exts//open/perso:signature_test",
-        "release_label": "@provisioning_exts//open/perso:perso_release",
-        "release_name": ("perso_release", ARCHIVES_EXTENSIONS),
+        "sig_test_label": "@provisioning_exts//open/perso:signature_test_{sku}",
+        "release_label": "@provisioning_exts//open/perso:perso_release_{sku}",
+        "release_name": ("perso_release_{sku}", ARCHIVES_EXTENSIONS),
         "release_ext_repo": "perso_release",
     },
     "rom_ext": {
-        "presign_label": "@provisioning_exts//open/rom_ext:presign_rom_ext",
-        "presign_name": ("presign_rom_ext", ARCHIVES_EXTENSIONS),
+        "presign_label": "@provisioning_exts//open/rom_ext:presign_rom_ext_{sku}",
+        "presign_name": ("presign_rom_ext_{sku}", ARCHIVES_EXTENSIONS),
         "presign_ext_repo": "presign_rom_ext",
-        "sig_test_label": "@provisioning_exts//open/rom_ext:signature_test",
-        "release_label": "@provisioning_exts//open/rom_ext:rom_ext_release",
-        "release_name": ("rom_ext_release", ARCHIVES_EXTENSIONS),
+        "sig_test_label": "@provisioning_exts//open/rom_ext:signature_test_{sku}",
+        "release_label": "@provisioning_exts//open/rom_ext:rom_ext_release_{sku}",
+        "release_name": ("rom_ext_release_{sku}", ARCHIVES_EXTENSIONS),
         "release_ext_repo": "rom_ext_release",
     },
 }
@@ -388,7 +303,7 @@ def run_buildifier_on(pargs, file_content):
         run_or_exit(
             pargs,
             "cannot format file using buildifier",
-            [pargs.bazel_bin, "run", "--",
+            [pargs.bazel_in_ot_sku, "run", "--",
              "@buildifier_prebuilt//:buildifier",
              f.name],
             cwd=pargs.ot_sku_repo,
@@ -397,11 +312,11 @@ def run_buildifier_on(pargs, file_content):
         return f.read()
 
 
-def verify_archives_in_artefacts(pargs, release_info_json_dict, presign_release_info):
+def verify_archives_in_artefacts(pargs, release_artifacts, presign_release_info):
     """
         verify that needed entries in _ARCHIVES have same URL as the presign assets.
         @param pargs: Command line arguments
-        @param release_info_json_dict: Releae info dictionary from release_info.json
+        @param release_artifacts: List of artefacts which need to be released.
         @param presign_release_info: Info from the presign artefact release bundle
         @return True if all match, False if not
     """
@@ -412,16 +327,12 @@ def verify_archives_in_artefacts(pargs, release_info_json_dict, presign_release_
     # Grab the _ARCHIVES object from the extension.bzl file.
     curr_archives, _ = read_extension_bzl(pargs, curr_extension_bzl_content)
 
-    # Figure out what artifacts we are interested in
-    presign_artefact_names = release_info_json_dict['release_artifacts']
-
-    # Build the dict we need to present to get_release_asset_info()
-    asset_infos = {f"presign_{artname}": (f"presign_{artname}", [".tar.xz"])
-                   for artname in presign_artefact_names}
-
     needed_asset_info = get_release_asset_info(
         pargs, presign_release_info,
-        asset_infos
+        {
+            ARTIFACTS[art]["presign_ext_repo"]: ARTIFACTS[art]["presign_name"]
+            for art in release_artifacts
+        }
     )
 
     # Sanity check for no assets (which is probably incorrect but we can't check them here)
@@ -437,7 +348,7 @@ def verify_archives_in_artefacts(pargs, release_info_json_dict, presign_release_
     # We also check here for exceptions which could occur on mismatch in keys or lack of assets
     # (if other flows went wrong).
     try:
-        if all(check_assets_match(archive_dict=curr_archives[k], asset_info_dict=v)
+        if all(check_assets_match(archive_dict=curr_archives[pargs.sku][k], asset_info_dict=v)
                for k, v in needed_asset_info.items()
                ):
             return
@@ -456,7 +367,7 @@ def verify_archives_in_artefacts(pargs, release_info_json_dict, presign_release_
 
 def create_presign_release(pargs):
     artifact_labels = [
-        ARTIFACTS[art]["presign_label"]
+        ARTIFACTS[art]["presign_label"].format(sku=pargs.sku)
         for art in pargs.release_artifacts
     ]
 
@@ -479,6 +390,7 @@ def create_presign_release(pargs):
         'ot_head': ot_head,
         'presign_ot_sku_head': ot_sku_head,
         'release_artifacts': pargs.release_artifacts,
+        'sku': pargs.sku,
     }
     release_info_json_path = Path("release_info.json")
     release_info_json_path.write_text(json.dumps(release_info, indent="    "))
@@ -571,6 +483,12 @@ def create_postsign_release(pargs):
     release_info = parse_json(pargs, "release_info.json",
                               download_asset(pargs, release_info_artifact[""]))
 
+    # Release all artifacts which were requested and for which a pre-sign release was done.
+    release_artifacts = [
+        artifact for artifact in pargs.release_artifacts
+        if artifact in release_info["release_artifacts"]
+    ]
+
     # Switch the OpenTitan repository to the correct commit.
     run_or_exit(
         pargs,
@@ -581,25 +499,19 @@ def create_postsign_release(pargs):
 
     # Verify that the checked out ARCHIVES URLs link to the presign release assets
     print_debug(pargs, "Checking for pre-sign release and current branch mismatch...")
-    verify_archives_in_artefacts(pargs, release_info, presign_release_info)
+    verify_archives_in_artefacts(pargs, release_artifacts, presign_release_info)
     print_debug(pargs, "Pre-sign release does match current branch")
-
-    # Release all artifacts which were requested and for which a pre-sign release was done.
-    release_artifacts = [
-        artifact for artifact in pargs.release_artifacts
-        if artifact in release_info["release_artifacts"]
-    ]
 
     # Run a signature test check.
     run_or_exit(pargs, "cannot verify the signatures", [
         pargs.bazelisk, "test"] + pargs.bazel_opts + [
         "--test_output=streamed"] + [
-            ARTIFACTS[art]["sig_test_label"] for art in release_artifacts],
+            ARTIFACTS[art]["sig_test_label"].format(sku=pargs.sku) for art in release_artifacts],
         cwd=pargs.ot_repo,
     )
 
     artifact_labels = [
-        ARTIFACTS[art]["release_label"]
+        ARTIFACTS[art]["release_label"].format(sku=pargs.sku)
         for art in release_artifacts
     ]
     # Build the artifacts.
@@ -694,26 +606,8 @@ def create_postsign_branch(pargs):
 
 
 def main(argv):
-    parser = argparse.ArgumentParser()
-    parser.add_argument(
-        '--gh-bin',
-        default="gh",
-        type=Path,
-        help="path to the gh binary (default is to search in PATH)",
-    )
-    parser.add_argument(
-        '--bazel-bin',
-        default="bazelisk",
-        type=Path,
-        help="path to the bazel/bazelisk binary to be used in the ot-sku repository " +
-        "(default is bazelisk, do NOT use OT bazelisk.sh!)",
-    )
-    parser.add_argument(
-        '--ot-sku-repo',
-        default=Path(__file__).parents[1],
-        type=Path,
-        help="path to the ot-sku repository (default is derived from the script path)",
-    )
+    common_parser = get_common_args()
+    parser = argparse.ArgumentParser(parents=[common_parser])
     parser.add_argument(
         '--ot-repo',
         type=Path,
@@ -748,18 +642,6 @@ def main(argv):
         help="release tag",
     )
     parser.add_argument(
-        '--verbose',
-        '-v',
-        action='count',
-        default=0,
-        help="increase verbosity level",
-    )
-    parser.add_argument(
-        '--gha-console',
-        action='store_true',
-        help="add Github action specific console workflow commands for debug/error messages",
-    )
-    parser.add_argument(
         '--skip-git-clean',
         action='store_true',
         help="skip checks that opentitan/ot-sku repositories are clean (development only)",
@@ -769,6 +651,11 @@ def main(argv):
         default=[],
         action='append',
         help="Add key-value pair to the release_info.json file. The format is KEY=VALUE"
+    )
+    parser.add_argument(
+        '--sku',
+        required=True,
+        help="Which SKU to create a release for"
     )
     step_group = parser.add_mutually_exclusive_group(required=True)
     step_group.add_argument(
@@ -812,7 +699,8 @@ def main(argv):
         print_error(args, f"{args.ot_sku_repo} does not seem to point to the opentitan repository")
         sys.exit(1)
 
-    # Options to use when running bazel
+    # Options to use when running bazel from opentitan repo
+    # When running with installed bazelisk, use `args.bazel_in_ot_sku`
     args.bazelisk = args.ot_repo / 'bazelisk.sh'
     args.bazel_opts = [
         f"--override_module=ot_provisioning_exts={args.ot_sku_repo}",

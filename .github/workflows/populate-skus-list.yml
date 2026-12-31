@@ -1,0 +1,47 @@
+# Copyright lowRISC contributors (OpenTitan project).
+# Licensed under the Apache License, Version 2.0, see LICENSE for details.
+# SPDX-License-Identifier: Apache-2.0
+
+# This workflow is designed to automatically update the pre-sign-release.yml workflow
+# file with the correct list of SKUs as defined in the codebase.
+# This triggers on a push to main or a PR into the upstream remote but (once this is
+# available on main) you should be able to run it on your branch locally if required.
+#
+# Required tools: python3, yq, bazelisk, gh CLI, git. All are available in a standard
+# github Ubuntu 22.04 distro.
+
+name: Populate SKUs list
+on:
+  push:
+    branches: ["main"]
+  pull_request:
+    branches: ["*"]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  update-workflows:
+    runs-on: ubuntu-22.04
+    # Do not run this flow when the branch is replicated on ot-sku-testing
+    if: github.repository != 'lowRISC/ot-sku-testing'
+    permissions:
+      # Needed to push a commit of the changed SKUs file.
+      contents: write
+    steps:
+      - name: Checkout (ot-sku)
+        uses: actions/checkout@v6
+        with:
+          path: ot-sku
+      
+      - name: Update SKUs in YAML
+        env:
+          # WORKFLOW_PAT must be a secret with push permissions this is
+          # necessary as we need to modify a YAML in .github/workflows.
+          GH_TOKEN: ${{ secrets.WORKFLOW_PAT }}
+        run: |
+          ot-sku/scripts/update_skus_option.py \
+            --gha-console \
+            --verbose \
+            --bazel-bin=bazelisk
